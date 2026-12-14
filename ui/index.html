@@ -1,0 +1,2230 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Novel Studio — Local 0-Token Literary IDE</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Sarabun:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #0c0e13;
+        --bg-soft: #11141c;
+        --panel: #13161f;
+        --card: #1a1e29;
+        --card-hover: #212636;
+        --input: #0f1219;
+        --border: rgba(255, 255, 255, 0.08);
+        --border-strong: rgba(255, 255, 255, 0.14);
+        --ink: #f3f1ec;
+        --ink-soft: #cbd2df;
+        --muted: #848e9f;
+        --gold: #e5b567;
+        --gold-soft: rgba(229, 181, 103, 0.14);
+        --emerald: #34d399;
+        --emerald-soft: rgba(52, 211, 153, 0.14);
+        --sky: #38bdf8;
+        --sky-soft: rgba(56, 189, 248, 0.13);
+        --lavender: #c084fc;
+        --lavender-soft: rgba(192, 132, 252, 0.14);
+        --rose: #fb7185;
+        --rose-soft: rgba(251, 113, 133, 0.14);
+        --radius: 10px;
+        --shadow: 0 18px 48px rgba(0, 0, 0, 0.5);
+      }
+
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body { height: 100%; }
+      body {
+        font-family: "IBM Plex Sans Thai", "Segoe UI", Tahoma, sans-serif;
+        background: radial-gradient(ellipse 80% 45% at 50% -10%, rgba(229, 181, 103, 0.07), transparent 65%), var(--bg);
+        color: var(--ink);
+        line-height: 1.5;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      /* Thin refined scrollbars */
+      ::-webkit-scrollbar { width: 6px; height: 6px; }
+      ::-webkit-scrollbar-track { background: transparent; }
+      ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 99px; }
+      ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.22); }
+
+      /* Header */
+      header {
+        background: rgba(19, 22, 31, 0.88);
+        backdrop-filter: blur(12px);
+        border-bottom: 1px solid var(--border);
+        padding: 10px 18px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        flex-shrink: 0;
+        z-index: 20;
+      }
+      .brand { display: flex; align-items: center; gap: 10px; }
+      .brand-mark {
+        width: 30px; height: 30px; border-radius: 9px;
+        background: linear-gradient(135deg, #f0c987, #b8843b);
+        color: #14110b;
+        display: grid; place-items: center;
+        font-size: 16px; font-weight: 800;
+        box-shadow: 0 4px 14px rgba(229, 181, 103, 0.28);
+      }
+      .brand h2 { font-size: 15.5px; font-weight: 700; letter-spacing: -0.01em; }
+      .badge {
+        background: var(--gold-soft);
+        color: var(--gold);
+        border: 1px solid rgba(229, 181, 103, 0.3);
+        font-weight: 700;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 10.5px;
+        letter-spacing: 0.04em;
+      }
+      .top-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+      .pill {
+        padding: 4px 11px;
+        border-radius: 999px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        color: var(--ink-soft);
+        font-size: 12px;
+        font-weight: 500;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        transition: all 0.15s ease;
+      }
+      .pill.clickable { cursor: pointer; }
+      .pill.clickable:hover { border-color: var(--border-strong); background: var(--card-hover); }
+      .pill.ok { border-color: rgba(52, 211, 153, 0.35); color: #6ee7b7; background: rgba(52, 211, 153, 0.08); }
+      .pill.warn { border-color: rgba(229, 181, 103, 0.4); color: var(--gold); background: rgba(229, 181, 103, 0.09); }
+
+      /* LLM Drawer */
+      .llm-drawer {
+        background: #10131b;
+        border-bottom: 1px solid var(--border);
+        padding: 12px 18px;
+        flex-shrink: 0;
+      }
+      .llm-grid { display: grid; grid-template-columns: 1.1fr 1.4fr 1.3fr 0.8fr auto; gap: 10px; align-items: end; }
+      @media (max-width: 1000px) { .llm-grid { grid-template-columns: 1fr 1fr; } }
+
+      /* 3-Pane Workspace */
+      .workspace {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: 276px minmax(460px, 1fr) 406px;
+      }
+      .workspace.focus-mode {
+        grid-template-columns: 1fr;
+      }
+      .workspace.focus-mode > aside { display: none; }
+      @media (max-width: 1180px) {
+        body { overflow: auto; }
+        .workspace { grid-template-columns: 1fr; height: auto; }
+      }
+
+      .pane {
+        min-width: 0;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        border-right: 1px solid var(--border);
+        background: var(--panel);
+      }
+      .pane:last-child { border-right: none; }
+      .pane.center { background: transparent; }
+      .pane-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 14px; }
+
+      /* Form elements */
+      label {
+        display: block;
+        font-size: 11.5px;
+        color: var(--muted);
+        margin: 8px 0 4px;
+        font-weight: 600;
+      }
+      input[type="text"], input[type="number"], select, textarea {
+        width: 100%;
+        background: var(--input);
+        color: var(--ink);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 7px 10px;
+        font-size: 13px;
+        font-family: inherit;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      }
+      input:focus, select:focus, textarea:focus {
+        outline: none;
+        border-color: rgba(229, 181, 103, 0.55);
+        box-shadow: 0 0 0 3px rgba(229, 181, 103, 0.12);
+      }
+      textarea { resize: vertical; line-height: 1.7; }
+
+      /* Buttons */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 7px 12px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: var(--ink);
+        font-weight: 600;
+        font-size: 12.5px;
+        font-family: inherit;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: all 0.15s ease;
+      }
+      .btn:hover { background: var(--card-hover); border-color: var(--border-strong); transform: translateY(-0.5px); }
+      .btn:active { transform: translateY(0); }
+      .btn.gold {
+        background: linear-gradient(135deg, #ecc278, #d49d46);
+        color: #16120a;
+        border-color: transparent;
+        font-weight: 700;
+        box-shadow: 0 2px 10px rgba(229, 181, 103, 0.22);
+      }
+      .btn.gold:hover { filter: brightness(1.06); }
+      .btn.primary {
+        background: var(--emerald-soft);
+        color: #6ee7b7;
+        border-color: rgba(52, 211, 153, 0.35);
+      }
+      .btn.primary:hover { background: rgba(52, 211, 153, 0.22); }
+      .btn.cyan {
+        background: var(--sky-soft);
+        color: #7dd3fc;
+        border-color: rgba(56, 189, 248, 0.32);
+      }
+      .btn.cyan:hover { background: rgba(56, 189, 248, 0.22); }
+      .btn.purple {
+        background: var(--lavender-soft);
+        color: #d8b4fe;
+        border-color: rgba(192, 132, 252, 0.32);
+      }
+      .btn.purple:hover { background: rgba(192, 132, 252, 0.22); }
+      .btn.danger {
+        background: var(--rose-soft);
+        color: #fda4af;
+        border-color: rgba(251, 113, 133, 0.32);
+      }
+      .btn.danger:hover { background: rgba(251, 113, 133, 0.24); }
+      .btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+      .btn.ghost:hover { background: rgba(255, 255, 255, 0.06); color: var(--ink); }
+      .btn.sm { padding: 5px 9px; font-size: 12px; }
+      .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+      /* Sidebar Chapter Tree */
+      .sidebar-top {
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.015);
+      }
+      .vol-header {
+        font-size: 10.5px;
+        font-weight: 700;
+        color: var(--gold);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        margin: 14px 0 6px;
+        padding: 0 4px 4px;
+        border-bottom: 1px solid var(--border);
+      }
+      .vol-header:first-child { margin-top: 2px; }
+      .ch-item {
+        padding: 9px 10px;
+        border-radius: 9px;
+        border: 1px solid transparent;
+        background: transparent;
+        margin-bottom: 3px;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+      .ch-item:hover { background: rgba(255, 255, 255, 0.04); }
+      .ch-item.active {
+        background: var(--gold-soft);
+        border-color: rgba(229, 181, 103, 0.35);
+      }
+      .ch-item-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ink);
+      }
+      .ch-item.active .ch-item-top { color: #f7dba7; }
+      .ch-item-sub {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 11px;
+        color: var(--muted);
+        margin-top: 3px;
+        padding-left: 12px;
+      }
+      .ch-actions { opacity: 0; display: flex; gap: 3px; transition: opacity 0.15s ease; }
+      .ch-item:hover .ch-actions, .ch-item.active .ch-actions { opacity: 1; }
+      .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; flex-shrink: 0; }
+      .dot.outline { background: #64748b; }
+      .dot.draft { background: var(--sky); box-shadow: 0 0 6px rgba(56, 189, 248, 0.5); }
+      .dot.polished { background: var(--emerald); box-shadow: 0 0 6px rgba(52, 211, 153, 0.5); }
+
+      /* Center Focus Editor */
+      .cowriter-bar {
+        padding: 9px 18px;
+        background: rgba(19, 22, 31, 0.72);
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        align-items: center;
+        flex-shrink: 0;
+      }
+      .editor-meta-drawer {
+        padding: 10px 18px 12px;
+        background: rgba(15, 18, 25, 0.85);
+        border-bottom: 1px solid var(--border);
+        flex-shrink: 0;
+      }
+      .editor-body {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 20px 24px 14px;
+        overflow-y: auto;
+      }
+      .paper-shell {
+        width: 100%;
+        max-width: 780px;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        min-height: 0;
+      }
+      .chapter-title-row {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 10px;
+      }
+      .ch-num-tag {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--gold);
+        background: var(--gold-soft);
+        padding: 3px 9px;
+        border-radius: 6px;
+        white-space: nowrap;
+      }
+      #ch-title {
+        background: transparent;
+        border: none;
+        padding: 4px 2px;
+        font-size: 22px;
+        font-weight: 700;
+        color: var(--ink);
+        letter-spacing: -0.01em;
+      }
+      #ch-title:focus { box-shadow: none; }
+      #prose-editor {
+        flex: 1;
+        min-height: 380px;
+        background: rgba(19, 22, 31, 0.55);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 24px 28px;
+        font-family: "Sarabun", "IBM Plex Sans Thai", sans-serif;
+        font-size: 17.5px;
+        line-height: 1.98;
+        color: #edeae2;
+        resize: none;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+      }
+      #prose-editor:focus {
+        border-color: rgba(229, 181, 103, 0.4);
+        box-shadow: 0 0 0 3px rgba(229, 181, 103, 0.08);
+      }
+      .editor-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 12px;
+        color: var(--muted);
+        padding-top: 2px;
+      }
+
+      /* Inspector Tabs */
+      .insp-tabs {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        padding: 6px;
+        gap: 3px;
+        border-bottom: 1px solid var(--border);
+        background: rgba(15, 18, 25, 0.8);
+        flex-shrink: 0;
+      }
+      .insp-tab {
+        padding: 7px 2px;
+        text-align: center;
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--muted);
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: 7px;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+      .insp-tab:hover { color: var(--ink); background: rgba(255, 255, 255, 0.04); }
+      .insp-tab.active {
+        color: var(--gold);
+        background: var(--gold-soft);
+        border-color: rgba(229, 181, 103, 0.28);
+      }
+
+      /* Reader Preview */
+      .reader-box {
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 22px 24px;
+        font-family: "Sarabun", sans-serif;
+        font-size: 16.5px;
+        line-height: 1.95;
+        margin-top: 10px;
+      }
+      .reader-box.dark { background: #0f1219; color: #e5e2da; }
+      .reader-box.sepia { background: #f8f2e4; color: #2b2620; border-color: #e4d9c3; }
+      .reader-box.light { background: #ffffff; color: #18181b; border-color: #e4e4e7; }
+      .reader-box h3 { font-family: "IBM Plex Sans Thai", sans-serif; font-size: 1.12em; margin-bottom: 14px; }
+      .reader-box p { text-indent: 1.8em; margin-bottom: 0.9em; }
+
+      .card-mini {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 11px 12px;
+        margin-top: 8px;
+      }
+      .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+      .hint { font-size: 11.5px; color: var(--muted); }
+      .hidden { display: none !important; }
+
+      #log-box {
+        background: #090b10;
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        padding: 11px;
+        height: 220px;
+        overflow-y: auto;
+        font-family: Consolas, monospace;
+        font-size: 11.5px;
+        color: #b7c2d4;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+
+      .skill-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+      .skill-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--input);
+        color: var(--ink-soft);
+        font-size: 12px;
+        cursor: pointer;
+        user-select: none;
+        transition: all 0.15s ease;
+      }
+      .skill-pill:hover { border-color: var(--border-strong); }
+      .skill-pill.checked {
+        border-color: rgba(229, 181, 103, 0.5);
+        color: var(--gold);
+        background: var(--gold-soft);
+      }
+
+      .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+      .chip {
+        padding: 4px 10px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: var(--ink-soft);
+        font-size: 11.5px;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+      .chip:hover { border-color: var(--gold); color: var(--gold); background: var(--gold-soft); }
+
+      /* Modals */
+      .modal-backdrop {
+        position: fixed; inset: 0;
+        background: rgba(6, 8, 13, 0.76);
+        backdrop-filter: blur(8px);
+        display: flex; align-items: center; justify-content: center;
+        z-index: 50; padding: 16px;
+      }
+      .modal {
+        background: var(--panel);
+        border: 1px solid var(--border-strong);
+        border-radius: 14px;
+        box-shadow: var(--shadow);
+        max-width: 780px; width: 100%; max-height: 90vh;
+        overflow-y: auto; padding: 22px 24px;
+      }
+      .search-hit {
+        padding: 10px 12px;
+        border-radius: 9px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        margin-top: 7px;
+        cursor: pointer;
+        font-size: 13px;
+        transition: all 0.15s ease;
+      }
+      .search-hit:hover { border-color: var(--gold); background: var(--card-hover); }
+
+      .toast {
+        position: fixed; bottom: 18px; right: 18px;
+        background: #1c202c;
+        border: 1px solid rgba(229, 181, 103, 0.45);
+        color: var(--ink);
+        padding: 10px 16px;
+        border-radius: 10px;
+        font-size: 13px;
+        z-index: 99;
+        box-shadow: var(--shadow);
+      }
+      .report-box {
+        background: rgba(56, 189, 248, 0.06);
+        border: 1px solid rgba(56, 189, 248, 0.35);
+        border-radius: 10px;
+        padding: 12px 14px;
+        font-size: 13px;
+        white-space: pre-wrap;
+        max-height: 220px;
+        overflow-y: auto;
+      }
+
+      /* Animated AI Progress Banner */
+      .progress-banner {
+        background: linear-gradient(90deg, rgba(229, 181, 103, 0.08), rgba(56, 189, 248, 0.06));
+        border-bottom: 1px solid rgba(229, 181, 103, 0.25);
+        padding: 8px 18px 10px;
+        flex-shrink: 0;
+      }
+      .progress-meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        font-size: 12.5px;
+        margin-bottom: 6px;
+        flex-wrap: wrap;
+      }
+      .progress-track {
+        width: 100%;
+        height: 8px;
+        background: rgba(255, 255, 255, 0.08);
+        border-radius: 999px;
+        overflow: hidden;
+        position: relative;
+      }
+      .progress-fill {
+        height: 100%;
+        width: 0%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #d49d46, #f2cf8d, #34d399);
+        background-size: 200% 100%;
+        transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .progress-fill.running {
+        animation: shimmerMove 1.8s linear infinite;
+      }
+      .progress-fill.error {
+        background: linear-gradient(90deg, #e11d48, #fb7185);
+        animation: none;
+      }
+      @keyframes shimmerMove {
+        0% { background-position: 100% 0; }
+        100% { background-position: -100% 0; }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <div class="brand-mark">✒</div>
+        <h2>Novel Studio</h2>
+        <span class="badge">0 TOKENS · FTS5</span>
+        <span id="save-pill" class="pill ok">✓ พร้อมทำงาน</span>
+      </div>
+      <div class="top-actions">
+        <button class="btn sm" onclick="openSearchModal()" title="Ctrl+K">🔍 ค้นหา (Ctrl+K)</button>
+        <button class="btn sm gold" onclick="openNewAIModal()">✨ สร้างเรื่องใหม่ด้วย AI</button>
+        <button id="llm-pill" class="btn sm" onclick="toggleLLMDrawer()" title="ตั้งค่าโปรแกรม Local LLM และเลือกโมเดล">🔌 Local LLM: กำลังเช็ก... ▾</button>
+        <span id="job-pill" class="pill">พร้อมทำงาน</span>
+        <button id="btn-stop-top" class="btn sm danger hidden" onclick="stopJob()">⏹ หยุดงาน</button>
+        <button id="btn-focus" class="btn sm ghost" onclick="toggleFocusMode()" title="ซ่อนแถบข้างเพื่อโฟกัสเขียนเต็มจอ">⛶ เต็มจอ</button>
+        <button class="btn sm ghost" onclick="openFolder()" title="เปิดโฟลเดอร์ Output">📂 Output</button>
+      </div>
+    </header>
+
+    <!-- LIVE AI PROGRESS BAR BANNER -->
+    <div id="ai-progress-banner" class="progress-banner hidden">
+      <div class="progress-meta">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <strong id="ai-prog-label" style="color:var(--gold);">⏳ กำลังให้ AI เขียนนิยาย...</strong>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span id="ai-prog-timer" class="hint">⏱ 00:00</span>
+          <strong id="ai-prog-pct" style="color:var(--ink);min-width:38px;text-align:right;">0%</strong>
+          <button id="ai-prog-stop" class="btn sm danger" onclick="stopJob()">⏹ หยุด</button>
+        </div>
+      </div>
+      <div class="progress-track">
+        <div id="ai-prog-fill" class="progress-fill running"></div>
+      </div>
+      <div id="ai-live-stream" class="hidden" style="margin-top:8px;max-height:150px;overflow-y:auto;background:#0b0e14;border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.7;white-space:pre-wrap;color:var(--ink);"></div>
+    </div>
+
+    <!-- COLLAPSIBLE LOCAL LLM CONFIG BAR -->
+    <div id="llm-drawer" class="llm-drawer hidden">
+      <div class="llm-grid">
+        <div>
+          <label style="margin-top:0;">โปรแกรม Local LLM</label>
+          <select id="llm-provider" onchange="onProviderChange()"></select>
+        </div>
+        <div>
+          <label style="margin-top:0;">Endpoint URL</label>
+          <input id="llm-host" type="text" onchange="saveAndRefreshLLM()" />
+        </div>
+        <div>
+          <label style="margin-top:0;">โมเดล</label>
+          <div style="display:flex;gap:5px;">
+            <select id="llm-model-select" style="flex:1;" onchange="onModelSelectChange()"></select>
+            <input id="llm-model-custom" type="text" style="flex:1;display:none;" placeholder="พิมพ์ชื่อโมเดล" onchange="saveLLMConfigOnly()" />
+            <button class="btn sm" type="button" onclick="toggleCustomModel()" title="พิมพ์ชื่อโมเดลเอง">✏️</button>
+          </div>
+        </div>
+        <div>
+          <label style="margin-top:0;">API Key (ถ้ามี)</label>
+          <input id="llm-apikey" type="text" placeholder="เว้นว่างได้" onchange="saveLLMConfigOnly()" />
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn sm primary" onclick="refreshLLMModels(true)">🔄 ทดสอบ</button>
+          <button class="btn sm ghost" onclick="toggleLLMDrawer()">ซ่อน</button>
+        </div>
+      </div>
+      <div id="llm-hint" class="hint" style="margin-top:6px;"></div>
+    </div>
+
+    <!-- 3-PANE SCRIVENER WORKSPACE -->
+    <div class="workspace">
+      <!-- LEFT PANE: SIDEBAR -->
+      <aside class="pane">
+        <div class="sidebar-top">
+          <label style="margin-top:0;">คลังนิยายของคุณ</label>
+          <select id="nv-select" onchange="loadNovel(Number(this.value))"></select>
+          <div style="display:flex;gap:5px;margin-top:7px;">
+            <button class="btn sm gold" style="flex:1;" onclick="createBlankNovel()">+ เรื่องใหม่</button>
+            <button class="btn sm" onclick="backupNovelJSON()" title="สำรองเป็น .json">💾</button>
+            <button class="btn sm" onclick="document.getElementById('import-file').click()" title="นำเข้า .json">📥</button>
+            <button class="btn sm danger" onclick="deleteCurrentNovel()" title="ลบนิยายเรื่องนี้">🗑️</button>
+            <input id="import-file" type="file" accept=".json" class="hidden" onchange="importNovelJSON(this)" />
+          </div>
+          <div id="novel-stats" class="hint" style="margin-top:7px;">0 ตอน · 0 ตัวอักษร</div>
+        </div>
+
+        <div class="pane-scroll" id="chapter-tree"></div>
+
+        <div style="padding:11px 14px;border-top:1px solid var(--border);background:rgba(15,18,25,0.65);">
+          <button class="btn sm gold" style="width:100%;margin-bottom:7px;" onclick="addChapter()">+ เพิ่มตอนใหม่</button>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+            <button class="btn sm" onclick="openExtendModal()">➕ แตกภาค</button>
+            <button class="btn sm primary" onclick="openBatchModal()">▶️ เขียนต่อ</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- CENTER PANE: FOCUS EDITOR + CO-WRITER -->
+      <main class="pane center">
+        <div class="cowriter-bar">
+          <button class="btn sm primary" onclick="aiWriteChapter()">🤖 เขียนทั้งตอน</button>
+          <button class="btn sm cyan" onclick="aiContinueChapter()">✍️ เขียนต่อ</button>
+          <button class="btn sm" onclick="openRewriteBar()">🎯 รีไรต์ที่คลุม</button>
+          <button class="btn sm purple" onclick="aiPolishChapter()">✨ เกลาภาษา</button>
+          <button class="btn sm" onclick="aiCheckContinuity()">🕵️ เช็กตอน</button>
+          <button class="btn sm" onclick="aiCheckPlotHoles()" title="ตรวจพล็อตหลุดข้ามตอนทั้งเรื่อง (ใช้สรุปตอน ยิง LLM แค่ครั้งเดียว)">🔎 พล็อตทั้งเรื่อง</button>
+          <button class="btn sm" onclick="copyForWebNovel()">📋 Copy ลงเว็บ</button>
+          <select id="ed-length" style="width:auto;padding:4px 8px;font-size:11.5px;">
+            <option value="short">สั้น (~1,500)</option>
+            <option value="medium" selected>กลาง (~3,000)</option>
+            <option value="long">ยาว (~5,000)</option>
+          </select>
+          <button class="btn sm ghost" style="margin-left:auto;" onclick="toggleMetaDrawer()">⚙️ ข้อมูลตอน/Beat</button>
+        </div>
+
+        <!-- COLLAPSIBLE CHAPTER META DRAWER (keeps writing canvas clean!) -->
+        <div id="editor-meta-drawer" class="editor-meta-drawer">
+          <div style="display:grid;grid-template-columns:72px 1fr 1.2fr 1.3fr;gap:8px;">
+            <div>
+              <label style="margin-top:0;">เล่มที่</label>
+              <input id="ch-vol" type="number" min="1" value="1" oninput="scheduleChapterAutoSave()" />
+            </div>
+            <div>
+              <label style="margin-top:0;">ชื่อภาค / อาร์ก</label>
+              <input id="ch-arc" type="text" placeholder="ภาค 1" oninput="scheduleChapterAutoSave()" />
+            </div>
+            <div>
+              <label style="margin-top:0;">สถานที่ / บรรยากาศ</label>
+              <input id="ch-setting" type="text" placeholder="สถานที่และช่วงเวลา..." oninput="scheduleChapterAutoSave()" />
+            </div>
+            <div>
+              <label style="margin-top:0;">คำสั่งเสริมเฉพาะตอนให้ AI</label>
+              <input id="ch-instruction" type="text" placeholder="เช่น เพิ่มฉากปะทะคารม..." />
+            </div>
+          </div>
+          <div style="margin-top:6px;">
+            <label style="margin-top:0;">โครงเรื่องย่อของตอนนี้ (Beat — AI จะยึดตามนี้ตอนเขียน)</label>
+            <input id="ch-beat" type="text" oninput="scheduleChapterAutoSave()" placeholder="สรุปเหตุการณ์หลักที่จะเกิดในตอนนี้..." />
+          </div>
+        </div>
+
+        <!-- INLINE REWRITE SELECTION BAR -->
+        <div id="rewrite-bar" class="hidden" style="padding:10px 18px;background:rgba(192,132,252,0.08);border-bottom:1px solid rgba(192,132,252,0.35);flex-shrink:0;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <strong style="font-size:12.5px;color:#e9d5ff;">🎯 รีไรต์เฉพาะท่อนที่เลือก (<span id="rw-len">0</span> ตัวอักษร)</strong>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <button class="btn sm" onclick="runRewriteSelection('เพิ่มอารมณ์และความลึกซึ้งของความรู้สึก')">💔 เพิ่มอารมณ์</button>
+              <button class="btn sm" onclick="runRewriteSelection('ขยายฉากให้เห็นภาพ ได้ยินเสียง และบรรยากาศชัดเจนขึ้น (Show, don\\'t tell)')">🎨 ขยายฉาก</button>
+              <button class="btn sm" onclick="runRewriteSelection('ตัดให้กระชับ เดินเรื่องไวขึ้น แต่คงใจความครบ')">✂️ กระชับ</button>
+              <button class="btn sm" onclick="runRewriteSelection('เกลาภาษาให้เป็นธรรมชาติเหมือนคนไทยเขียนจริง ลบกลิ่นอาย AI')">✨ ลบกลิ่น AI</button>
+              <button class="btn sm danger" onclick="closeRewriteBar()">✖</button>
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;margin-top:7px;">
+            <input id="rw-custom" type="text" placeholder="หรือพิมพ์คำสั่งรีไรต์เอง เช่น เปลี่ยนบทสนทนาให้ดุดันขึ้น..." />
+            <button class="btn sm gold" onclick="runRewriteSelection(document.getElementById('rw-custom').value)">🚀 รีไรต์</button>
+          </div>
+          <div id="rw-result-box" class="hidden" style="margin-top:8px;">
+            <div class="hint" style="color:#d8b4fe;margin-bottom:4px;">ผลลัพธ์ที่รีไรต์ใหม่:</div>
+            <textarea id="rw-result-text" style="min-height:86px;"></textarea>
+            <div style="display:flex;gap:6px;margin-top:6px;">
+              <button class="btn sm primary" onclick="applyRewriteSelection()">✅ แทนที่ข้อความที่เลือก</button>
+              <button class="btn sm" onclick="closeRewriteBar()">ยกเลิก</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="editor-body">
+          <div class="paper-shell">
+            <div id="continuity-box" class="report-box hidden">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <strong style="color:var(--sky);">🕵️ รายงานตรวจความต่อเนื่อง / พล็อตหลุด</strong>
+                <button class="btn sm ghost" onclick="document.getElementById('continuity-box').classList.add('hidden')">ซ่อน</button>
+              </div>
+              <div id="continuity-text"></div>
+            </div>
+
+            <div class="chapter-title-row">
+              <span class="ch-num-tag">ตอนที่ <span id="ch-num-display">1</span></span>
+              <span id="ch-status-badge" class="pill" style="font-size:11px;padding:2px 8px;">📋 โครงเรื่อง</span>
+              <input id="ch-title" type="text" placeholder="ชื่อตอน..." oninput="scheduleChapterAutoSave();syncReader()" />
+              <button class="btn sm ghost" onclick="aiSuggestTitles()" title="ให้ AI คิด 5 ชื่อตอนที่น่าดึงดูด">🪄 คิดชื่อตอน</button>
+            </div>
+
+            <div id="title-suggest-box" class="card-mini hidden" style="margin-top:0;border-color:rgba(229,181,103,0.4);">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <strong style="font-size:12.5px;color:var(--gold);">🪄 เลือกชื่อตอนที่ชอบ (คลิกเพื่อเปลี่ยนทันที)</strong>
+                <button class="btn sm ghost" onclick="document.getElementById('title-suggest-box').classList.add('hidden')">ซ่อน</button>
+              </div>
+              <div id="title-suggest-list" class="chips"></div>
+            </div>
+
+            <textarea id="prose-editor" placeholder="เริ่มจรดปากกาเขียนนิยายตอนนี้ได้เลย (ระบบ Auto-Save อัตโนมัติ) หรือกดปุ่ม 🤖 เขียนทั้งตอน ด้านบน..." oninput="onProseInput()"></textarea>
+
+            <div style="background:rgba(229,181,103,0.05);border:1px solid rgba(229,181,103,0.22);border-radius:10px;padding:9px 12px;">
+              <label style="margin-top:0;color:var(--gold);">📝 สรุปท้ายตอน (Recap ส่งต่อความต่อเนื่องให้ตอนถัดไป)</label>
+              <textarea id="ch-summary" style="min-height:54px;font-size:13px;line-height:1.6;" oninput="scheduleChapterAutoSave()" placeholder="AI จะสรุปเหตุการณ์สำคัญของตอนนี้ให้อัตโนมัติหลังเขียนเสร็จ เพื่อส่งต่อความต่อเนื่องให้ตอนถัดไป (หรือพิมพ์แก้เองได้)..."></textarea>
+            </div>
+
+            <div class="editor-footer">
+              <span id="ch-live-stats">0 ตัวอักษร · ~0 นาทีอ่าน</span>
+              <div style="display:flex;gap:6px;">
+                <button class="btn sm ghost" onclick="saveChapterNow('บันทึกจุดสำรองด้วยตัวเอง')">📸 เซฟ Snapshot</button>
+                <button class="btn sm primary" onclick="saveChapterNow()">💾 บันทึกทันที</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- RIGHT PANE: 4-TAB INSPECTOR -->
+      <aside class="pane">
+        <div class="insp-tabs">
+          <button id="itab-reader" class="insp-tab active" onclick="switchInspector('reader')">📖 อ่าน</button>
+          <button id="itab-bible" class="insp-tab" onclick="switchInspector('bible')">📚 Bible</button>
+          <button id="itab-world" class="insp-tab" onclick="switchInspector('world')">🗺️ โลก/ผัง</button>
+          <button id="itab-versions" class="insp-tab" onclick="switchInspector('versions')">🕒 เวอร์ชั่น</button>
+          <button id="itab-export" class="insp-tab" onclick="switchInspector('export')">⚡ Export</button>
+        </div>
+
+        <!-- TAB 1: LIVE READER -->
+        <div id="ipane-reader" class="pane-scroll">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+            <select id="reader-mode" style="width:auto;padding:4px 8px;font-size:12px;" onchange="syncReader()">
+              <option value="current">📄 อ่านตอนนี้</option>
+              <option value="all">📚 อ่านทั้งเรื่อง (ทุกตอน)</option>
+            </select>
+            <div style="display:flex;gap:4px;">
+              <button class="btn sm" onclick="setReaderTheme('sepia')" title="กระดาษถนอมสายตา">📜</button>
+              <button class="btn sm" onclick="setReaderTheme('light')" title="โหมดสว่าง">☀️</button>
+              <button class="btn sm" onclick="setReaderTheme('dark')" title="โหมดมืด">🌙</button>
+              <button class="btn sm" onclick="changeReaderFont(-1)">A-</button>
+              <button class="btn sm" onclick="changeReaderFont(1)">A+</button>
+            </div>
+          </div>
+          <div id="reader-box" class="reader-box sepia"></div>
+        </div>
+
+        <!-- TAB 2: STORY BIBLE, MEMORY, SKILLS & CHARACTERS -->
+        <div id="ipane-bible" class="pane-scroll hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong style="font-size:13px;">📚 Story Bible & ความจำระยะยาว</strong>
+            <button class="btn sm primary" onclick="saveNovelMetaNow()">💾 บันทึก</button>
+          </div>
+          <label>ชื่อเรื่อง</label>
+          <input id="nv-title" type="text" oninput="scheduleMetaAutoSave()" />
+          <label>คำโปรยรอง</label>
+          <input id="nv-subtitle" type="text" oninput="scheduleMetaAutoSave()" />
+          <label>แนวเรื่อง (24 แนว หรือพิมพ์เอง)</label>
+          <input id="nv-genre" type="text" list="genre-datalist" oninput="scheduleMetaAutoSave()" />
+          <div class="row">
+            <div>
+              <label>มุมมอง (POV)</label>
+              <select id="nv-pov" onchange="scheduleMetaAutoSave()">
+                <option value="บุรุษที่ 3 (จำกัดมุมมองตัวเอก)">บุรุษที่ 3 (จำกัดตัวเอก)</option>
+                <option value="บุรุษที่ 1 (ฉัน/ผม เล่าเอง)">บุรุษที่ 1 (ฉัน/ผม)</option>
+                <option value="บุรุษที่ 3 (ผู้เล่าเรื่องรอบรู้)">บุรุษที่ 3 (รอบรู้)</option>
+                <option value="สลับมุมมองตัวละครหลัก">สลับมุมมอง</option>
+              </select>
+            </div>
+            <div>
+              <label>โทนภาษา</label>
+              <input id="nv-tone" type="text" oninput="scheduleMetaAutoSave()" />
+            </div>
+          </div>
+          <label>เรื่องย่อ (Synopsis)</label>
+          <textarea id="nv-synopsis" style="min-height:66px;" oninput="scheduleMetaAutoSave()"></textarea>
+          <label>ข้อมูลโลก / ฉากหลัง</label>
+          <textarea id="nv-world" style="min-height:58px;" oninput="scheduleMetaAutoSave()"></textarea>
+
+          <label style="color:var(--gold);">🧠 ความจำระยะยาวสะสม (Long-Term Memory)</label>
+          <textarea id="nv-memory" style="min-height:66px;" oninput="scheduleMetaAutoSave()" placeholder="AI อัปเดตให้อัตโนมัติหลังจบตอน..."></textarea>
+          <label style="color:var(--gold);">🧵 ปมที่ยังไม่คลี่คลาย (บรรทัดละ 1 ข้อ)</label>
+          <textarea id="nv-threads" style="min-height:58px;" oninput="scheduleMetaAutoSave()"></textarea>
+
+          <div class="card-mini" style="margin-top:10px;border-color:rgba(229,181,103,0.28);">
+            <strong style="font-size:12.5px;color:var(--gold);">🎛️ คุมคุณภาพภาษาไทย & ค่า Local LLM</strong>
+            <label>รูปแบบชื่อตอน (Title Style)</label>
+            <select id="nv-titlestyle" onchange="scheduleMetaAutoSave()">
+              <option value="สั้นคม ชวนสงสัย (2-6 คำ)">สั้นคม ชวนสงสัย (2-6 คำ)</option>
+              <option value="แนวชวนคลิกเว็บนิยาย (ReadAWrite / Dek-D)">แนวชวนคลิกเว็บนิยาย (ReadAWrite / Dek-D)</option>
+              <option value="เชิงวรรณศิลป์ สละสลวย มีนัยยะ">เชิงวรรณศิลป์ สละสลวย มีนัยยะ</option>
+              <option value="สไตล์คดีสืบสวน / ชื่อหลักฐานหรือเหตุการณ์">สไตล์คดีสืบสวน / ชื่อหลักฐานหรือเหตุการณ์</option>
+              <option value="ไม่ต้องตั้งชื่อตอน (ใช้เฉพาะเลขตอน)">ไม่ต้องตั้งชื่อตอน (ใช้เฉพาะเลขตอน)</option>
+            </select>
+            <div class="row">
+              <div>
+                <label>Temperature (สร้างสรรค์)</label>
+                <input id="nv-temp" type="number" step="0.05" min="0.2" max="1.2" value="0.76" oninput="scheduleMetaAutoSave()" />
+              </div>
+              <div>
+                <label>Context Window (Ollama)</label>
+                <select id="nv-ctx" onchange="scheduleMetaAutoSave()">
+                  <option value="8192">8K (เร็ว/VRAM น้อย)</option>
+                  <option value="16384" selected>16K (แนะนำ)</option>
+                  <option value="32768">32K (เรื่องยาวจัดเต็ม)</option>
+                </select>
+              </div>
+            </div>
+            <label style="display:flex;align-items:center;gap:7px;cursor:pointer;margin-top:9px;color:var(--ink);">
+              <input id="nv-autopolish" type="checkbox" style="width:auto;accent-color:var(--gold);" onchange="scheduleMetaAutoSave()" />
+              <span>✨ Auto-Polish เกลาลบกลิ่น AI อัตโนมัติหลังเขียนจบตอน</span>
+            </label>
+            <label>✍️ ตัวอย่างสำนวนที่ชอบ (Few-Shot Style Sample)</label>
+            <textarea id="nv-stylesample" style="min-height:68px;" oninput="scheduleMetaAutoSave()" placeholder="วางย่อหน้านิยายที่ชอบสำนวน 1–2 ย่อหน้า เพื่อให้ AI เลียนแบบจังหวะและน้ำเสียง..."></textarea>
+            <label>🚫 คำ/สำนวนต้องห้ามแบบ AI (บรรทัดละ 1 คำ)</label>
+            <textarea id="nv-forbidden" style="min-height:60px;" oninput="scheduleMetaAutoSave()" placeholder="ท่ามกลางความเงียบงัน&#10;หัวใจเต้นรัวราวกับจะหลุดออกจากอก"></textarea>
+          </div>
+
+          <label style="margin-top:12px;">🧠 สกิลการเขียนที่ใช้งาน (เฉพาะสกิลงานเขียน)</label>
+          <div id="ed-skills" class="skill-grid"></div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px;">
+            <strong style="font-size:13px;">👥 ตัวละคร (<span id="char-count">0</span>)</strong>
+            <button class="btn sm gold" onclick="addCharacter()">+ เพิ่ม</button>
+          </div>
+          <input id="char-search" type="text" placeholder="🔍 ค้นหาตัวละคร..." style="margin-top:6px;" oninput="renderCharacters()" />
+          <div id="chars-list"></div>
+        </div>
+
+        <!-- TAB 2.5: WORLD LOREBOOK, RELATIONSHIP GRAPH & TIMELINE -->
+        <div id="ipane-world" class="pane-scroll hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong style="font-size:13px;">📌 คลังข้อมูลโลก (Lorebook · Keyword Trigger)</strong>
+            <button class="btn sm gold" onclick="addLore()">+ เพิ่มข้อมูล</button>
+          </div>
+          <p class="hint" style="margin-top:3px;">AI จะดึงเฉพาะรายการที่มีคำปรากฏในตอนนั้นเข้าพรอมต์อัตโนมัติ</p>
+          <div id="lore-list"></div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;gap:6px;">
+            <strong style="font-size:13px;">📎 ไฟล์อ้างอิง (ข้อมูลละเอียด)</strong>
+            <div style="display:flex;gap:4px;">
+              <input id="ref-file-picker" type="file" accept=".txt,.md,.json,.csv" style="display:none;" onchange="uploadRefFile(this)" />
+              <button class="btn sm cyan" onclick="document.getElementById('ref-file-picker').click()">📎 แนบไฟล์</button>
+              <button class="btn sm ghost" onclick="addRefFilePath()">+ Path</button>
+            </div>
+          </div>
+          <p class="hint" style="margin-top:3px;">แนบไฟล์ .txt/.md/.json/.csv หรือใส่ Path ในเครื่อง AI จะคัดเฉพาะย่อหน้าที่เกี่ยวข้องเข้าพรอมต์</p>
+          <div id="reffiles-list"></div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;">
+            <strong style="font-size:13px;">🕸️ แผนผังความสัมพันธ์ตัวละคร</strong>
+            <button class="btn sm cyan" onclick="addRelationship()">+ เชื่อมโยง</button>
+          </div>
+          <div id="rel-svg-wrap" class="card-mini" style="padding:8px;text-align:center;background:#0d1017;"></div>
+          <div id="rel-list"></div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;">
+            <strong style="font-size:13px;">🕒 เส้นเวลาเหตุการณ์ (Timeline)</strong>
+            <button class="btn sm primary" onclick="addTimelineEvent()">+ เพิ่มเหตุการณ์</button>
+          </div>
+          <div id="timeline-list"></div>
+        </div>
+
+        <!-- TAB 3: CHAPTER VERSION HISTORY -->
+        <div id="ipane-versions" class="pane-scroll hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong style="font-size:13px;">🕒 ประวัติเวอร์ชั่นของตอนนี้</strong>
+            <button class="btn sm ghost" onclick="loadVersions()">🔄 รีเฟรช</button>
+          </div>
+          <p class="hint" style="margin-top:4px;">เก็บ Snapshot อัตโนมัติก่อน AI เขียนทับ/เกลาภาษา (สูงสุด 15 เวอร์ชั่น/ตอน)</p>
+          <div id="versions-list" style="margin-top:8px;"></div>
+        </div>
+
+        <!-- TAB 4: LIVE LOG + VOLUME EXPORT -->
+        <div id="ipane-export" class="pane-scroll hidden">
+          <strong style="font-size:13px;">⚡ สถานะการทำงานของ Local LLM</strong>
+          <div id="log-box" style="margin-top:6px;">พร้อมเขียนนิยาย 100% Local (SQLite FTS5 · 0 โทเคน)...</div>
+
+          <div class="card-mini" style="margin-top:12px;">
+            <strong style="font-size:13px;">📦 Export ทั้งเรื่อง หรือ แยกเล่ม</strong>
+            <div class="row3" style="margin-top:4px;">
+              <div>
+                <label style="margin-top:2px;">จากตอน</label>
+                <input id="exp-from" type="number" min="1" placeholder="1" />
+              </div>
+              <div>
+                <label style="margin-top:2px;">ถึงตอน</label>
+                <input id="exp-to" type="number" min="1" placeholder="ทั้งหมด" />
+              </div>
+              <div>
+                <label style="margin-top:2px;">ชื่อเล่ม</label>
+                <input id="exp-vol" type="text" placeholder="เล่ม 1" />
+              </div>
+            </div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:9px;">
+              <button class="btn sm" onclick="exportNovel('epub')">📚 .EPUB</button>
+              <button class="btn sm" onclick="exportNovel('html')">🌐 .HTML</button>
+              <button class="btn sm" onclick="exportNovel('md')">📄 .MD</button>
+              <button class="btn sm" onclick="exportNovel('txt')">📝 .TXT</button>
+              <button class="btn sm gold" onclick="exportNovel('all')">📦 ทั้งหมด</button>
+            </div>
+          </div>
+
+          <strong style="display:block;margin-top:14px;font-size:13px;">📁 ไฟล์ที่ Export แล้ว</strong>
+          <div id="outputs-list"></div>
+        </div>
+      </aside>
+    </div>
+
+    <datalist id="genre-datalist"></datalist>
+
+    <!-- MODAL: FULL-TEXT SEARCH (FTS5) -->
+    <div id="modal-search" class="modal-backdrop hidden" onclick="if(event.target===this)closeModal('modal-search')">
+      <div class="modal">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <h3>🔍 ค้นหาทั้งเรื่องความเร็วสูง (FTS5)</h3>
+          <button class="btn sm ghost" onclick="closeModal('modal-search')">✖ ปิด</button>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <input id="search-input" type="text" placeholder="พิมพ์คำภาษาไทย ชื่อตัวละคร ไอเทม หรือประโยคที่ต้องการหา..." oninput="runSearch()" />
+          <button class="btn gold" onclick="runSearch()">ค้นหา</button>
+        </div>
+        <div id="search-meta" class="hint" style="margin-top:7px;"></div>
+        <div id="search-results" style="margin-top:10px;"></div>
+      </div>
+    </div>
+
+    <!-- MODAL: NEW NOVEL WITH AI -->
+    <div id="modal-ai-new" class="modal-backdrop hidden" onclick="if(event.target===this)closeModal('modal-ai-new')">
+      <div class="modal">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <h3>✨ สร้างนิยายเรื่องใหม่ด้วย Local LLM</h3>
+          <button class="btn sm ghost" onclick="closeModal('modal-ai-new')">✖ ปิด</button>
+        </div>
+        <label>พล็อต / ไอเดียนิยาย</label>
+        <textarea id="ol-topic" style="min-height:95px;" placeholder="พิมพ์พล็อตเรื่องที่อยากให้ AI วางโครงเรื่องและสร้างตัวละคร..."></textarea>
+        <div class="row">
+          <div>
+            <label>เลือกแนวเรื่องสำเร็จรูป (24 แนว)</label>
+            <select id="ol-genre-preset" onchange="onGenreSelectChange()"></select>
+          </div>
+          <div>
+            <label>แนวเรื่อง (แก้ไข/ผสมแนวเองได้)</label>
+            <input id="ol-genre" type="text" list="genre-datalist" value="สืบสวนสอบสวน / ลึกลับอบอุ่นหัวใจ" />
+          </div>
+        </div>
+        <div class="chips" id="genre-presets"></div>
+        <div class="row3">
+          <div>
+            <label>มุมมองการเล่า (POV)</label>
+            <select id="ol-pov">
+              <option value="บุรุษที่ 3 (จำกัดมุมมองตัวเอก)">บุรุษที่ 3 (จำกัดตัวเอก)</option>
+              <option value="บุรุษที่ 1 (ฉัน/ผม เล่าเอง)">บุรุษที่ 1 (ฉัน/ผม)</option>
+              <option value="บุรุษที่ 3 (ผู้เล่าเรื่องรอบรู้)">บุรุษที่ 3 (รอบรู้)</option>
+              <option value="สลับมุมมองตัวละครหลัก">สลับมุมมอง</option>
+            </select>
+          </div>
+          <div>
+            <label>จำนวนตอนเริ่มต้น (1–50)</label>
+            <input id="ol-chapters" type="number" min="1" max="50" value="8" />
+          </div>
+          <div>
+            <label>ความยาวต่อตอน</label>
+            <select id="ol-length">
+              <option value="short">สั้น (~1,500 ตัวอักษร)</option>
+              <option value="medium" selected>กลาง (~3,000 ตัวอักษร)</option>
+              <option value="long">ยาว (~5,000 ตัวอักษร)</option>
+            </select>
+          </div>
+        </div>
+        <label>โทนภาษา</label>
+        <input id="ol-tone" type="text" value="ละเมียดละไม อ่านลื่น บทสนทนาเป็นธรรมชาติ ชวนติดตาม" />
+        <label>คำสั่งเสริม (Optional)</label>
+        <input id="ol-instruction" type="text" placeholder="เว้นว่างได้" />
+        <label>🧠 สกิลการเขียนที่ใช้งาน</label>
+        <div id="ol-skills" class="skill-grid"></div>
+        <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;">
+          <button class="btn gold" onclick="generateNovel('outline')">📋 สร้างโครงเรื่อง + ตัวละครก่อน (แนะนำ)</button>
+          <button class="btn primary" onclick="generateNovel('full')">🚀 แต่งครบทุกตอนอัตโนมัติ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: EXTEND ARC -->
+    <div id="modal-extend" class="modal-backdrop hidden" onclick="if(event.target===this)closeModal('modal-extend')">
+      <div class="modal" style="max-width:560px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <h3>➕ แตกโครงเรื่องภาคถัดไป (ไม่จำกัดตอน)</h3>
+          <button class="btn sm ghost" onclick="closeModal('modal-extend')">✖ ปิด</button>
+        </div>
+        <div class="row3">
+          <div><label>ชื่อภาค / อาร์ก</label><input id="arc-title" type="text" placeholder="ภาค 2" /></div>
+          <div><label>เล่มที่</label><input id="arc-volume" type="number" min="1" value="1" /></div>
+          <div><label>เพิ่มอีก (ตอน)</label><input id="arc-count" type="number" min="1" max="30" value="10" /></div>
+        </div>
+        <label>ทิศทาง/เหตุการณ์สำคัญในภาคนี้</label>
+        <textarea id="arc-instruction" style="min-height:80px;" placeholder="เว้นว่างให้ AI คิดต่อจากปมเดิม หรือกำหนดเหตุการณ์ที่อยากให้เกิด..."></textarea>
+        <div style="margin-top:14px;"><button class="btn gold" onclick="extendOutline()">🚀 เริ่มแตกโครงเรื่องภาคถัดไป</button></div>
+      </div>
+    </div>
+
+    <!-- MODAL: BATCH WRITE -->
+    <div id="modal-batch" class="modal-backdrop hidden" onclick="if(event.target===this)closeModal('modal-batch')">
+      <div class="modal" style="max-width:460px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <h3>▶️ เขียนตอนที่ยังว่างต่ออัตโนมัติ (Resume)</h3>
+          <button class="btn sm ghost" onclick="closeModal('modal-batch')">✖ ปิด</button>
+        </div>
+        <label>จำนวนตอนที่ต้องการเขียนต่อในรอบนี้</label>
+        <input id="batch-count" type="number" min="1" max="30" value="5" />
+        <p class="hint" style="margin-top:6px;">ระบบจะไล่เขียนเฉพาะตอนที่ยังไม่มีเนื้อหา เซฟลงฐานข้อมูลและอัปเดตความจำระยะยาวหลังจบทุกตอนครับ</p>
+        <div style="margin-top:14px;"><button class="btn primary" onclick="writeBatch()">▶️ เริ่มเขียนต่ออัตโนมัติ</button></div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <script>
+      const GENRE_GROUPS = [
+        {
+          group: "💕 โรแมนติก & ดราม่า",
+          items: [
+            ["💕 รักโรแมนติก", "โรแมนติก / ดราม่าอบอุ่น", "ละมุน อบอุ่นหัวใจ บทสนทนามีเสน่ห์สมจริง"],
+            ["💔 ดราม่าน้ำตาซึม", "ดราม่าเข้มข้น / โศกนาฏกรรมความรัก", "กินใจ ลึกซึ้ง บีบคั้นอารมณ์อย่างมีชั้นเชิง"],
+            ["🌸 รักวัยรุ่น / มหาลัย", "โรแมนติกคอมเมดี้ / วัยรุ่น-รั้วมหาวิทยาลัย", "สดใส อบอุ่น แฝงความเขินและมิตรภาพวัยเรียน"],
+            ["🏢 รักวัยทำงาน / CEO", "โรแมนติกสมัยใหม่ / ชีวิตคนทำงาน", "ทันสมัย เฉือดเฉือนเบา ๆ มีเคมีพระนางชัดเจน"],
+            ["💞 วาย (BL)", "วาย (BL / ชายรักชาย) โรแมนติก-ดราม่า", "ละมุน ชวนจิ้น เก็บรายละเอียดอารมณ์และสายตา"],
+            ["🌷 ยูริ (GL)", "ยูริ (GL / หญิงรักหญิง) โรแมนติก-อบอุ่น", "อ่อนโยน ละเอียดอ่อน เต็มไปด้วยความผูกพัน"],
+          ],
+        },
+        {
+          group: "⚔️ แฟนตาซี & แอ็กชัน",
+          items: [
+            ["⚔️ แฟนตาซีผจญภัย", "แฟนตาซี / ผจญภัยต่างโลก", "เข้มข้น เห็นภาพฉากอลังการ บทสนทนาสนุก"],
+            ["🌀 ต่างโลก / อิเซไค", "แฟนตาซีต่างโลก / เกิดใหม่พร้อมระบบ", "เดินเรื่องไว สนุก ชวนลุ้นกับการอัปเกรดและเอาตัวรอด"],
+            ["🐉 กำลังภายใน / เซียน", "จีนโบราณ / กำลังภายใน / บำเพ็ญเพียร", "ภาษาสละสลวยทรงพลัง ฉากต่อสู้ดุดัน มีกลิ่นอายยุทธภพ"],
+            ["👑 ทะลุมิติ / วังหลัง", "ย้อนยุคจีนโบราณ / ชิงไหวชิงพริบในวัง", "เฉียบคม ละเมียดละไม เต็มไปด้วยเล่ห์เหลี่ยมและศักดิ์ศรี"],
+            ["🗡️ ดาร์กแฟนตาซี", "ดาร์กแฟนตาซี / โลกหม่นเอาตัวรอด", "มืดหม่น กดดัน สมจริง โหดแต่มีเหตุผลรองรับ"],
+            ["🎮 เกมออนไลน์ / ดันเจี้ยน", "LitRPG / หอคอยดันเจี้ยน / ฮันเตอร์", "มันส์ กระชับ เห็นภาพสกิลและกลยุทธ์ชัดเจน"],
+          ],
+        },
+        {
+          group: "🔍 สืบสวน & ระทึกขวัญ",
+          items: [
+            ["🔍 สืบสวนอบอุ่น", "สืบสวนสอบสวน / ลึกลับอบอุ่นหัวใจ", "ละเมียดละไม ชวนคิด มีปริศนาค่อย ๆ คลาย"],
+            ["🕵️ อาชญากรรม / ฆาตกรรม", "สืบสวนสอบสวนเข้มข้น / จิตวิทยาอาชญากรรม", "เฉียบคม ตึงเครียด วางเบาะแสและหักมุมอย่างมีตรรกะ"],
+            ["😱 ระทึกขวัญจิตวิทยา", "Psychological Thriller / ระทึกขวัญหักมุม", "กดดัน ชวนระแวง เล่นกับความจริงและความทรงจำ"],
+            ["👻 สยองขวัญ / ลี้ลับไทย", "สยองขวัญ / ไสยศาสตร์ / เรื่องลี้ลับไทย", "ขนลุก กดดัน ค่อย ๆ สร้างบรรยากาศไม่พึ่งมุกตกใจราคาถูก"],
+            ["🧟 เอาชีวิตรอด / วันสิ้นโลก", "Post-Apocalyptic / ซอมบี้ / เอาชีวิตรอด", "ตื่นเต้น ลุ้นระทึก สะท้อนธาตุแท้ของมนุษย์ยามวิกฤต"],
+          ],
+        },
+        {
+          group: "🏯 พีเรียด & วรรณกรรม",
+          items: [
+            ["🏯 พีเรียดไทย", "พีเรียดไทย / อิงประวัติศาสตร์", "ภาษาไทยสละสลวย กลิ่นอายเรือนไทยและวิถีชีวิตโบราณ"],
+            ["📜 วรรณกรรมร่วมสมัย", "วรรณกรรมร่วมสมัย / สะท้อนสังคม", "เรียบง่ายแต่คมคาย ลึกซึ้ง ชวนครุ่นคิดถึงชีวิต"],
+            ["🌿 ชนบท / ไทบ้าน", "ชีวิตต่างจังหวัด / อบอุ่นบ้านเกิด", "เป็นธรรมชาติ อบอุ่น มีกลิ่นอายท้องถิ่นและอารมณ์ขัน"],
+          ],
+        },
+        {
+          group: "🚀 ไซไฟ & คอมเมดี้",
+          items: [
+            ["🚀 ไซไฟ / อนาคต", "ไซไฟ / โลกอนาคต / AI และอวกาศ", "คมคาย ลึกซึ้ง ชวนตั้งคำถามกับความเป็นมนุษย์"],
+            ["🌆 ไซเบอร์พังก์", "Cyberpunk / เมืองนีออนดิสโทเปีย", "ดิบ เท่ แสงนีออนตัดเงามืด เดินเรื่องกระชับ"],
+            ["😂 ตลก / คอมเมดี้", "คอมเมดี้ / ฮาเบาสมอง / เสียดสี", "จังหวะมุกธรรมชาติ อ่านแล้วขำ ไม่ฝืด ไม่ยัดเยียด"],
+            ["☕ Slice of Life", "ฟีลกู๊ด / เยียวยาหัวใจ / ชีวิตประจำวัน", "เรียบง่าย อบอุ่น แฝงอารมณ์ขันและข้อคิดชีวิต"],
+          ],
+        },
+      ];
+      const GENRE_PRESETS = GENRE_GROUPS.flatMap(g => g.items);
+
+      let novelMeta = null;
+      let activeChapter = null;
+      let allSkills = [];
+      let allProviders = [];
+      let selectedSkills = new Set(["somkwak-writer", "humanizer"]);
+      let useCustomModel = false;
+      let chapterSaveTimer = null;
+      let metaSaveTimer = null;
+      let pollTimer = null;
+      let progressTickTimer = null;
+      let progressHideTimer = null;
+      let jobStartedAtMs = 0;
+      let displayedProgress = 0;
+      let serverProgress = 0;
+      let lastJobRunning = false;
+      let readerFont = 16.5;
+      let pendingSelRange = null;
+
+      function esc(s) {
+        return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      }
+      function toast(msg) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.remove("hidden");
+        clearTimeout(el._t);
+        el._t = setTimeout(() => el.classList.add("hidden"), 3000);
+      }
+      function setSaveStatus(text, ok = true) {
+        const p = document.getElementById("save-pill");
+        p.textContent = text;
+        p.className = "pill " + (ok ? "ok" : "warn");
+      }
+      function closeModal(id) { document.getElementById(id).classList.add("hidden"); }
+      function openSearchModal() {
+        document.getElementById("modal-search").classList.remove("hidden");
+        document.getElementById("search-input").focus();
+      }
+      function openNewAIModal() { document.getElementById("modal-ai-new").classList.remove("hidden"); }
+      function openExtendModal() { document.getElementById("modal-extend").classList.remove("hidden"); }
+      function openBatchModal() { document.getElementById("modal-batch").classList.remove("hidden"); }
+      function toggleLLMDrawer() { document.getElementById("llm-drawer").classList.toggle("hidden"); }
+      function toggleMetaDrawer() { document.getElementById("editor-meta-drawer").classList.toggle("hidden"); }
+      function toggleFocusMode() {
+        const ws = document.querySelector(".workspace");
+        const on = ws.classList.toggle("focus-mode");
+        document.getElementById("btn-focus").textContent = on ? "⛶ ออกจากเต็มจอ" : "⛶ เต็มจอ";
+      }
+
+      document.addEventListener("keydown", (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+          e.preventDefault();
+          saveChapterNow();
+          toast("บันทึกแล้ว (Ctrl+S)");
+        } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+          e.preventDefault();
+          openSearchModal();
+        }
+      });
+
+      function switchInspector(name) {
+        for (const t of ["reader", "bible", "world", "versions", "export"]) {
+          document.getElementById(`itab-${t}`).classList.toggle("active", t === name);
+          document.getElementById(`ipane-${t}`).classList.toggle("hidden", t !== name);
+        }
+        if (name === "versions") loadVersions();
+        if (name === "world") { renderLorebook(); renderRefFiles(); renderRelationships(); renderTimeline(); }
+      }
+
+      // === LOCAL LLM ===
+      function getActiveLLM() {
+        return {
+          provider: document.getElementById("llm-provider").value || "ollama",
+          host: document.getElementById("llm-host").value.trim(),
+          api_key: document.getElementById("llm-apikey").value.trim(),
+          model: useCustomModel
+            ? document.getElementById("llm-model-custom").value.trim()
+            : document.getElementById("llm-model-select").value.trim(),
+        };
+      }
+      function toggleCustomModel() {
+        useCustomModel = !useCustomModel;
+        document.getElementById("llm-model-select").style.display = useCustomModel ? "none" : "";
+        document.getElementById("llm-model-custom").style.display = useCustomModel ? "" : "none";
+      }
+      function updateLLMPill(provider, running, models, err) {
+        const pill = document.getElementById("llm-pill");
+        const hint = document.getElementById("llm-hint");
+        const pInfo = allProviders.find(p => p.id === provider);
+        const label = pInfo ? pInfo.name.split(" (")[0] : provider;
+        if (running) {
+          pill.className = "btn sm primary";
+          pill.textContent = `🔌 ${label} (${models.length} โมเดล) ▾`;
+          hint.textContent = `เชื่อมต่อ ${label} สำเร็จ — พบ ${models.length} โมเดล`;
+        } else {
+          pill.className = "btn sm danger";
+          pill.textContent = `🔌 ${label}: ออฟไลน์ ▾`;
+          hint.textContent = `ยังเชื่อมต่อ ${label} ไม่ได้ (${err || "เปิด Local LLM Server แล้วกดทดสอบ"})`;
+        }
+      }
+      function populateModelSelect(models, preferred) {
+        const sel = document.getElementById("llm-model-select");
+        if (models && models.length) {
+          sel.innerHTML = models.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join("");
+          if (preferred && models.includes(preferred)) sel.value = preferred;
+          if (!useCustomModel) document.getElementById("llm-model-custom").value = sel.value;
+        } else {
+          sel.innerHTML = `<option value="${esc(preferred || "")}">${preferred ? esc(preferred) : "(ไม่พบรายชื่อโมเดล)"}</option>`;
+        }
+      }
+      async function onProviderChange() {
+        const pid = document.getElementById("llm-provider").value;
+        const pInfo = allProviders.find(p => p.id === pid);
+        if (pInfo) document.getElementById("llm-host").value = pInfo.default_host;
+        await saveAndRefreshLLM();
+      }
+      function onModelSelectChange() {
+        document.getElementById("llm-model-custom").value = document.getElementById("llm-model-select").value;
+        saveLLMConfigOnly();
+      }
+      async function saveLLMConfigOnly() {
+        await fetch("/api/llm/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(getActiveLLM()) });
+      }
+      async function saveAndRefreshLLM() {
+        const res = await fetch("/api/llm/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(getActiveLLM()) }).then(r => r.json());
+        if (res.ok) {
+          populateModelSelect(res.models || [], res.llm_config.model);
+          updateLLMPill(res.llm_config.provider, res.running, res.models || [], res.error);
+        }
+      }
+      async function refreshLLMModels(showToast) {
+        const cfg = getActiveLLM();
+        const qs = new URLSearchParams({ provider: cfg.provider, host: cfg.host, api_key: cfg.api_key });
+        const res = await fetch(`/api/llm/models?${qs}`).then(r => r.json());
+        if (res.ok) {
+          populateModelSelect(res.models || [], cfg.model);
+          updateLLMPill(res.provider, res.running, res.models || [], res.error);
+          await saveLLMConfigOnly();
+          if (showToast) toast(res.running ? `เชื่อมต่อ ${res.provider} สำเร็จ` : `ยังเชื่อมต่อ ${res.provider} ไม่ได้`);
+        }
+      }
+
+      // === GENRES & SKILLS ===
+      function renderGenrePresets() {
+        let flatIdx = 0;
+        document.getElementById("ol-genre-preset").innerHTML = GENRE_GROUPS.map(g => {
+          const opts = g.items.map(([lbl, genre]) => `<option value="${flatIdx++}">${esc(lbl)} — ${esc(genre)}</option>`).join("");
+          return `<optgroup label="${esc(g.group)}">${opts}</optgroup>`;
+        }).join("");
+        document.getElementById("genre-presets").innerHTML = GENRE_PRESETS.map(([lbl], idx) =>
+          `<button type="button" class="chip" onclick="applyGenrePreset(${idx})">${lbl}</button>`
+        ).join("");
+        document.getElementById("genre-datalist").innerHTML = GENRE_PRESETS.map(([, genre]) => `<option value="${esc(genre)}"></option>`).join("");
+      }
+      function onGenreSelectChange() {
+        const idx = Number(document.getElementById("ol-genre-preset").value);
+        if (!Number.isNaN(idx)) applyGenrePreset(idx);
+      }
+      function applyGenrePreset(idx) {
+        const item = GENRE_PRESETS[idx];
+        if (!item) return;
+        document.getElementById("ol-genre-preset").value = String(idx);
+        document.getElementById("ol-genre").value = item[1];
+        document.getElementById("ol-tone").value = item[2];
+      }
+      function renderSkillGrids() {
+        const html = allSkills.map(s => {
+          const checked = selectedSkills.has(s.id);
+          return `<span class="skill-pill ${checked ? "checked" : ""}" onclick="toggleSkill('${esc(s.id)}')">${checked ? "✓ " : ""}${esc(s.name)}</span>`;
+        }).join("") || `<span class="hint">ไม่พบสกิลการเขียนในเครื่อง</span>`;
+        document.getElementById("ed-skills").innerHTML = html;
+        document.getElementById("ol-skills").innerHTML = html;
+      }
+      function toggleSkill(id) {
+        if (selectedSkills.has(id)) selectedSkills.delete(id);
+        else selectedSkills.add(id);
+        renderSkillGrids();
+      }
+
+      // === NOVELS & SIDEBAR TREE ===
+      function renderNovelSelect(novels, keepId) {
+        const sel = document.getElementById("nv-select");
+        const target = keepId || (novelMeta ? novelMeta.id : "");
+        sel.innerHTML = novels.map(n =>
+          `<option value="${n.id}">${esc(n.title)} (${n.written_chapters}/${n.chapters} ตอน)</option>`
+        ).join("") || `<option value="">(ยังไม่มีนิยาย)</option>`;
+        if (target && [...sel.options].some(o => String(o.value) === String(target))) sel.value = String(target);
+      }
+
+      async function loadNovel(novelId, openChapterId = null) {
+        if (!novelId) return;
+        const res = await fetch(`/api/novel/${novelId}`).then(r => r.json());
+        if (!res.ok) return;
+        novelMeta = res.novel;
+        document.getElementById("nv-select").value = String(novelMeta.id);
+        populateBibleForm();
+        renderChapterTree();
+
+        const chapters = novelMeta.chapters || [];
+        const pickId = openChapterId || (activeChapter && chapters.some(c => c.id === activeChapter.id) ? activeChapter.id : (chapters[0]?.id || null));
+        if (pickId) await openChapter(pickId);
+        else { activeChapter = null; clearEditor(); }
+      }
+
+      function renderChapterTree() {
+        const chs = novelMeta?.chapters || [];
+        const totalChars = chs.reduce((a, c) => a + (c.char_count || 0), 0);
+        document.getElementById("novel-stats").textContent = `${chs.length} ตอน · ${totalChars.toLocaleString()} ตัวอักษร · ~${Math.max(0, Math.round(totalChars / 900))} นาทีอ่าน`;
+
+        const byVol = new Map();
+        for (const c of chs) {
+          const v = c.volume || 1;
+          if (!byVol.has(v)) byVol.set(v, []);
+          byVol.get(v).push(c);
+        }
+        let html = "";
+        for (const [vol, items] of byVol.entries()) {
+          html += `<div class="vol-header">เล่มที่ ${vol} · ${items.length} ตอน</div>`;
+          for (const c of items) {
+            const isAct = activeChapter && activeChapter.id === c.id;
+            const st = c.status || (c.char_count > 0 ? "draft" : "outline");
+            html += `
+              <div class="ch-item ${isAct ? "active" : ""}" onclick="openChapter(${c.id})">
+                <div class="ch-item-top">
+                  <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;">
+                    <span class="dot ${st}"></span>${c.number}. ${esc(c.title || `ตอนที่ ${c.number}`)}
+                  </span>
+                </div>
+                <div class="ch-item-sub">
+                  <span>${(c.char_count || 0).toLocaleString()} อักษร${c.arc ? " · " + esc(c.arc) : ""}</span>
+                  <span class="ch-actions" onclick="event.stopPropagation()">
+                    <button class="btn sm ghost" style="padding:1px 5px;" onclick="moveChapter(${c.id}, -1)">↑</button>
+                    <button class="btn sm ghost" style="padding:1px 5px;" onclick="moveChapter(${c.id}, 1)">↓</button>
+                    <button class="btn sm danger" style="padding:1px 5px;" onclick="deleteChapter(${c.id})">×</button>
+                  </span>
+                </div>
+              </div>
+            `;
+          }
+        }
+        document.getElementById("chapter-tree").innerHTML = html || `<p class="hint">ยังไม่มีตอน กด "+ เพิ่มตอนใหม่"</p>`;
+      }
+
+      async function openChapter(chapterId) {
+        if (chapterSaveTimer && activeChapter) {
+          clearTimeout(chapterSaveTimer);
+          await saveChapterNow();
+        }
+        const res = await fetch(`/api/chapter/${chapterId}`).then(r => r.json());
+        if (!res.ok) return;
+        activeChapter = res.chapter;
+        document.getElementById("ch-num-display").textContent = activeChapter.number;
+        const st = activeChapter.status || ((activeChapter.content || "").trim() ? "draft" : "outline");
+        const sb = document.getElementById("ch-status-badge");
+        sb.textContent = st === "polished" ? "✨ เกลาแล้ว" : st === "draft" ? "✍️ เขียนแล้ว" : "📋 โครงเรื่อง";
+        sb.className = "pill " + (st === "polished" ? "ok" : st === "draft" ? "warn" : "");
+        document.getElementById("ch-vol").value = activeChapter.volume || 1;
+        document.getElementById("ch-arc").value = activeChapter.arc || "";
+        document.getElementById("ch-title").value = activeChapter.title || "";
+        document.getElementById("ch-setting").value = activeChapter.setting || "";
+        document.getElementById("ch-beat").value = activeChapter.beat || "";
+        document.getElementById("ch-summary").value = activeChapter.summary || "";
+        document.getElementById("prose-editor").value = activeChapter.content || "";
+        updateChapterStats();
+        renderChapterTree();
+        syncReader();
+        if (!document.getElementById("ipane-versions").classList.contains("hidden")) loadVersions();
+      }
+
+      function clearEditor() {
+        document.getElementById("ch-num-display").textContent = "-";
+        for (const id of ["ch-arc", "ch-title", "ch-setting", "ch-beat", "ch-summary", "prose-editor"]) {
+          document.getElementById(id).value = "";
+        }
+        updateChapterStats();
+        syncReader();
+      }
+
+      function updateChapterStats() {
+        const len = (document.getElementById("prose-editor").value || "").trim().length;
+        document.getElementById("ch-live-stats").textContent = `${len.toLocaleString()} ตัวอักษร · ~${Math.max(0, Math.round(len / 900))} นาทีอ่าน`;
+      }
+
+      function onProseInput() {
+        updateChapterStats();
+        syncReader();
+        scheduleChapterAutoSave();
+      }
+
+      function scheduleChapterAutoSave() {
+        if (!activeChapter) return;
+        setSaveStatus("⏳ กำลังพิมพ์...", false);
+        clearTimeout(chapterSaveTimer);
+        chapterSaveTimer = setTimeout(() => saveChapterNow(), 1600);
+      }
+
+      async function saveChapterNow(snapshotLabel = null) {
+        if (!activeChapter) return;
+        clearTimeout(chapterSaveTimer);
+        chapterSaveTimer = null;
+        const payload = {
+          volume: Number(document.getElementById("ch-vol").value) || 1,
+          arc: document.getElementById("ch-arc").value.trim(),
+          title: document.getElementById("ch-title").value.trim(),
+          setting: document.getElementById("ch-setting").value.trim(),
+          beat: document.getElementById("ch-beat").value,
+          summary: document.getElementById("ch-summary").value,
+          content: document.getElementById("prose-editor").value,
+        };
+        if (snapshotLabel) payload.snapshot_label = snapshotLabel;
+        const res = await fetch(`/api/chapter/${activeChapter.id}/save`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        }).then(r => r.json());
+        if (res.ok) {
+          activeChapter = res.chapter;
+          const idx = (novelMeta?.chapters || []).findIndex(c => c.id === activeChapter.id);
+          if (idx >= 0) Object.assign(novelMeta.chapters[idx], activeChapter);
+          renderChapterTree();
+          setSaveStatus("✓ บันทึกแล้ว", true);
+          if (snapshotLabel) { toast("เซฟจุดบันทึก (Snapshot) เรียบร้อย"); loadVersions(); }
+        }
+      }
+
+      // === STORY BIBLE, QUALITY SETTINGS, LOREBOOK, RELATIONSHIPS & TIMELINE ===
+      function populateBibleForm() {
+        if (!novelMeta) return;
+        document.getElementById("nv-title").value = novelMeta.title || "";
+        document.getElementById("nv-subtitle").value = novelMeta.subtitle || "";
+        document.getElementById("nv-genre").value = novelMeta.genre || "";
+        const povSel = document.getElementById("nv-pov");
+        if ([...povSel.options].some(o => o.value === novelMeta.pov)) povSel.value = novelMeta.pov;
+        document.getElementById("nv-tone").value = novelMeta.tone || "";
+        document.getElementById("nv-synopsis").value = novelMeta.synopsis || "";
+        document.getElementById("nv-world").value = novelMeta.world_notes || "";
+        document.getElementById("nv-memory").value = novelMeta.story_memory || "";
+        document.getElementById("nv-threads").value = (novelMeta.open_threads || []).join("\n");
+        const tsSel = document.getElementById("nv-titlestyle");
+        if (novelMeta.title_style && [...tsSel.options].some(o => o.value === novelMeta.title_style)) tsSel.value = novelMeta.title_style;
+        document.getElementById("nv-temp").value = novelMeta.llm_temperature ?? 0.76;
+        document.getElementById("nv-ctx").value = String(novelMeta.llm_num_ctx || 16384);
+        document.getElementById("nv-autopolish").checked = Boolean(novelMeta.auto_polish);
+        document.getElementById("nv-stylesample").value = novelMeta.style_sample || "";
+        document.getElementById("nv-forbidden").value = novelMeta.forbidden_words || "";
+        renderCharacters();
+        renderLorebook();
+        renderRefFiles();
+        renderRelationships();
+        renderTimeline();
+      }
+
+      function scheduleMetaAutoSave() {
+        if (!novelMeta) return;
+        setSaveStatus("⏳ กำลังแก้ Bible...", false);
+        clearTimeout(metaSaveTimer);
+        metaSaveTimer = setTimeout(() => saveNovelMetaNow(true), 1500);
+      }
+
+      async function saveNovelMetaNow(silent = false) {
+        if (!novelMeta) return;
+        clearTimeout(metaSaveTimer);
+        const payload = {
+          title: document.getElementById("nv-title").value.trim(),
+          subtitle: document.getElementById("nv-subtitle").value.trim(),
+          genre: document.getElementById("nv-genre").value.trim(),
+          pov: document.getElementById("nv-pov").value,
+          tone: document.getElementById("nv-tone").value.trim(),
+          synopsis: document.getElementById("nv-synopsis").value,
+          world_notes: document.getElementById("nv-world").value,
+          story_memory: document.getElementById("nv-memory").value.trim(),
+          open_threads: document.getElementById("nv-threads").value.split(/\n+/).map(s => s.replace(/^[-•*]\s*/, "").trim()).filter(Boolean),
+          title_style: document.getElementById("nv-titlestyle").value,
+          llm_temperature: Number(document.getElementById("nv-temp").value) || 0.76,
+          llm_num_ctx: Number(document.getElementById("nv-ctx").value) || 16384,
+          auto_polish: document.getElementById("nv-autopolish").checked,
+          style_sample: document.getElementById("nv-stylesample").value,
+          forbidden_words: document.getElementById("nv-forbidden").value,
+          characters: novelMeta.characters || [],
+          lorebook: novelMeta.lorebook || [],
+          reference_files: novelMeta.reference_files || [],
+          relationships: novelMeta.relationships || [],
+          timeline: novelMeta.timeline || [],
+        };
+        Object.assign(novelMeta, payload);
+        const res = await fetch(`/api/novel/${novelMeta.id}/meta`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        }).then(r => r.json());
+        if (res.ok) {
+          renderNovelSelect(res.novels, novelMeta.id);
+          setSaveStatus("✓ บันทึกแล้ว", true);
+          if (!silent) toast("บันทึก Story Bible & โลกเรียบร้อย");
+        }
+      }
+
+      function renderLorebook() {
+        const list = novelMeta?.lorebook || [];
+        document.getElementById("lore-list").innerHTML = list.map((l, i) => `
+          <div class="card-mini">
+            <div style="display:flex;gap:5px;align-items:center;">
+              <select style="width:108px;" onchange="novelMeta.lorebook[${i}].category=this.value;scheduleMetaAutoSave()">
+                ${["สถานที่", "ตระกูล/องค์กร", "ไอเทม/หลักฐาน", "กฎ/ความลับ"].map(cat => `<option value="${cat}" ${l.category === cat ? "selected" : ""}>${cat}</option>`).join("")}
+              </select>
+              <input type="text" value="${esc(l.name)}" placeholder="ชื่อข้อมูล" style="flex:1;font-weight:700;" oninput="novelMeta.lorebook[${i}].name=this.value;scheduleMetaAutoSave()" />
+              <button class="btn sm danger" onclick="removeLore(${i})">×</button>
+            </div>
+            <input type="text" value="${esc(l.keywords)}" placeholder="คำกระตุ้น (คั่นด้วย , เช่น ตึกแก้ว, นาฬิกาทราย)" style="margin-top:5px;" oninput="novelMeta.lorebook[${i}].keywords=this.value;scheduleMetaAutoSave()" />
+            <textarea style="min-height:48px;margin-top:5px;font-size:12px;" placeholder="รายละเอียดที่ AI ต้องรู้เมื่อคำนี้โผล่..." oninput="novelMeta.lorebook[${i}].content=this.value;scheduleMetaAutoSave()">${esc(l.content)}</textarea>
+          </div>
+        `).join("") || `<p class="hint" style="margin-top:6px;">ยังไม่มีข้อมูลใน Lorebook</p>`;
+      }
+      function addLore() {
+        if (!novelMeta) return;
+        novelMeta.lorebook = novelMeta.lorebook || [];
+        novelMeta.lorebook.push({ category: "สถานที่", name: "", keywords: "", content: "" });
+        renderLorebook();
+        renderRefFiles();
+        scheduleMetaAutoSave();
+      }
+      function removeLore(i) { novelMeta.lorebook.splice(i, 1); renderLorebook(); scheduleMetaAutoSave(); }
+
+      function renderRefFiles() {
+        const list = novelMeta?.reference_files || [];
+        document.getElementById("reffiles-list").innerHTML = list.map((f, i) => `
+          <div class="card-mini">
+            <div style="display:flex;gap:5px;align-items:center;">
+              <input type="text" value="${esc(f.name)}" placeholder="ชื่อไฟล์อ้างอิง" style="flex:1;font-weight:700;" oninput="novelMeta.reference_files[${i}].name=this.value;scheduleMetaAutoSave()" />
+              <button class="btn sm danger" onclick="removeRefFile(${i})">×</button>
+            </div>
+            <input type="text" value="${esc(f.path)}" placeholder="Path ไฟล์ในเครื่อง เช่น D:\\docs\\world.md" style="margin-top:5px;font-family:monospace;font-size:11px;" oninput="novelMeta.reference_files[${i}].path=this.value;scheduleMetaAutoSave()" />
+            <input type="text" value="${esc(f.keywords)}" placeholder="คำกระตุ้น (เว้นว่าง = ดึงท่อนที่เกี่ยวข้องอัตโนมัติ)" style="margin-top:5px;" oninput="novelMeta.reference_files[${i}].keywords=this.value;scheduleMetaAutoSave()" />
+          </div>
+        `).join("") || `<p class="hint" style="margin-top:6px;">ยังไม่มีไฟล์อ้างอิง</p>`;
+      }
+      function addRefFilePath() {
+        if (!novelMeta) return;
+        novelMeta.reference_files = novelMeta.reference_files || [];
+        novelMeta.reference_files.push({ name: "", path: "", keywords: "" });
+        renderRefFiles();
+        scheduleMetaAutoSave();
+      }
+      async function uploadRefFile(input) {
+        const file = input.files?.[0];
+        input.value = "";
+        if (!file || !novelMeta) return;
+        const content = await file.text();
+        const res = await fetch(`/api/novel/${novelMeta.id}/ref-file/upload`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ filename: file.name, content }),
+        }).then(r => r.json());
+        if (!res.ok) return toast(res.error || "แนบไฟล์ไม่สำเร็จ");
+        novelMeta.reference_files = novelMeta.reference_files || [];
+        novelMeta.reference_files.push({ name: res.name, path: res.path, keywords: "" });
+        renderRefFiles();
+        saveNovelMetaNow(true);
+        toast(`แนบไฟล์ ${res.name} (${res.chars.toLocaleString()} ตัวอักษร) แล้ว`);
+      }
+      function removeRefFile(i) { novelMeta.reference_files.splice(i, 1); renderRefFiles(); scheduleMetaAutoSave(); }
+
+      const REL_COLORS = {
+        "ความรัก/เคมี": "#e5b567",
+        "พันธมิตร": "#34d399",
+        "คู่ปรับ/ศัตรู": "#fb7185",
+        "ครอบครัว": "#38bdf8",
+        "ความลับ": "#c084fc",
+      };
+      function renderRelationshipGraph() {
+        const rels = novelMeta?.relationships || [];
+        const wrap = document.getElementById("rel-svg-wrap");
+        const nodesSet = new Set();
+        rels.forEach(r => { if (r.source_name) nodesSet.add(r.source_name); if (r.target_name) nodesSet.add(r.target_name); });
+        const nodes = [...nodesSet];
+        if (!nodes.length) {
+          wrap.innerHTML = `<p class="hint" style="padding:14px 0;">เพิ่มความสัมพันธ์ด้านล่างเพื่อสร้างแผนผังตัวละคร</p>`;
+          return;
+        }
+        const W = 340, H = 220, cx = W / 2, cy = H / 2, R = 76;
+        const pos = {};
+        nodes.forEach((n, idx) => {
+          const ang = (2 * Math.PI * idx) / nodes.length - Math.PI / 2;
+          pos[n] = { x: cx + R * Math.cos(ang), y: cy + R * Math.sin(ang) };
+        });
+        const edgesSvg = rels.map(r => {
+          const a = pos[r.source_name], b = pos[r.target_name];
+          if (!a || !b) return "";
+          const col = REL_COLORS[r.rel_type] || "#94a3b8";
+          const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+          return `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="${col}" stroke-width="1.8" stroke-opacity="0.75"/>`
+            + `<text x="${mx.toFixed(1)}" y="${(my - 3).toFixed(1)}" fill="${col}" font-size="9" text-anchor="middle">${esc(r.rel_type)}</text>`;
+        }).join("");
+        const nodesSvg = nodes.map(n => {
+          const p = pos[n];
+          const short = n.length > 9 ? n.slice(0, 8) + "…" : n;
+          return `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="20" fill="#1a1e29" stroke="#e5b567" stroke-width="1.5"/>`
+            + `<text x="${p.x.toFixed(1)}" y="${(p.y + 3).toFixed(1)}" fill="#f3f1ec" font-size="9.5" font-weight="600" text-anchor="middle">${esc(short)}</text>`;
+        }).join("");
+        wrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-height:220px;">${edgesSvg}${nodesSvg}</svg>`;
+      }
+      function renderRelationships() {
+        renderRelationshipGraph();
+        const rels = novelMeta?.relationships || [];
+        document.getElementById("rel-list").innerHTML = rels.map((r, i) => `
+          <div class="card-mini">
+            <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:5px;align-items:center;">
+              <input type="text" value="${esc(r.source_name)}" placeholder="ตัวละคร A" oninput="novelMeta.relationships[${i}].source_name=this.value;renderRelationshipGraph();scheduleMetaAutoSave()" />
+              <input type="text" value="${esc(r.target_name)}" placeholder="ตัวละคร B" oninput="novelMeta.relationships[${i}].target_name=this.value;renderRelationshipGraph();scheduleMetaAutoSave()" />
+              <button class="btn sm danger" onclick="removeRelationship(${i})">×</button>
+            </div>
+            <div style="display:grid;grid-template-columns:120px 1fr;gap:5px;margin-top:5px;">
+              <select onchange="novelMeta.relationships[${i}].rel_type=this.value;renderRelationshipGraph();scheduleMetaAutoSave()">
+                ${Object.keys(REL_COLORS).map(t => `<option value="${t}" ${r.rel_type === t ? "selected" : ""}>${t}</option>`).join("")}
+              </select>
+              <input type="text" value="${esc(r.description)}" placeholder="รายละเอียดความสัมพันธ์" oninput="novelMeta.relationships[${i}].description=this.value;scheduleMetaAutoSave()" />
+            </div>
+          </div>
+        `).join("") || "";
+      }
+      function addRelationship() {
+        if (!novelMeta) return;
+        const c = novelMeta.characters || [];
+        novelMeta.relationships = novelMeta.relationships || [];
+        novelMeta.relationships.push({ source_name: c[0]?.name || "", target_name: c[1]?.name || "", rel_type: "พันธมิตร", description: "" });
+        renderRelationships();
+        scheduleMetaAutoSave();
+      }
+      function removeRelationship(i) { novelMeta.relationships.splice(i, 1); renderRelationships(); scheduleMetaAutoSave(); }
+
+      function renderTimeline() {
+        const list = novelMeta?.timeline || [];
+        document.getElementById("timeline-list").innerHTML = list.map((t, i) => `
+          <div class="card-mini" style="border-left:3px solid var(--gold);">
+            <div style="display:grid;grid-template-columns:64px 1fr auto;gap:5px;align-items:center;">
+              <input type="number" min="0" value="${t.chapter_number ?? 1}" title="ตอนที่ (0 = อดีตก่อนเปิดเรื่อง)" oninput="novelMeta.timeline[${i}].chapter_number=Number(this.value)||0;scheduleMetaAutoSave()" />
+              <input type="text" value="${esc(t.date_label)}" placeholder="ช่วงเวลา (เช่น คืนวันเปิดพินัยกรรม)" oninput="novelMeta.timeline[${i}].date_label=this.value;scheduleMetaAutoSave()" />
+              <button class="btn sm danger" onclick="removeTimelineEvent(${i})">×</button>
+            </div>
+            <input type="text" value="${esc(t.title)}" placeholder="เหตุการณ์สำคัญ" style="margin-top:5px;font-weight:700;" oninput="novelMeta.timeline[${i}].title=this.value;scheduleMetaAutoSave()" />
+            <input type="text" value="${esc(t.description)}" placeholder="รายละเอียด/ผลกระทบ" style="margin-top:5px;" oninput="novelMeta.timeline[${i}].description=this.value;scheduleMetaAutoSave()" />
+          </div>
+        `).join("") || `<p class="hint" style="margin-top:6px;">ยังไม่มีเหตุการณ์ในเส้นเวลา</p>`;
+      }
+      function addTimelineEvent() {
+        if (!novelMeta) return;
+        novelMeta.timeline = novelMeta.timeline || [];
+        novelMeta.timeline.push({ chapter_number: activeChapter?.number || 1, date_label: "", title: "", description: "" });
+        renderTimeline();
+        scheduleMetaAutoSave();
+      }
+      function removeTimelineEvent(i) { novelMeta.timeline.splice(i, 1); renderTimeline(); scheduleMetaAutoSave(); }
+
+      function renderCharacters() {
+        const list = novelMeta?.characters || [];
+        document.getElementById("char-count").textContent = list.length;
+        const q = (document.getElementById("char-search")?.value || "").trim().toLowerCase();
+        const rows = list.map((c, i) => ({ c, i })).filter(({ c }) =>
+          !q || `${c.name || ""} ${c.role || ""} ${c.traits || ""} ${c.current_state || ""}`.toLowerCase().includes(q)
+        );
+        document.getElementById("chars-list").innerHTML = rows.map(({ c, i }) => {
+          const tier = c.tier || "supporting";
+          return `
+            <div class="card-mini">
+              <div style="display:flex;gap:5px;align-items:center;">
+                <input type="text" value="${esc(c.name)}" placeholder="ชื่อ" style="flex:1;font-weight:700;" oninput="novelMeta.characters[${i}].name=this.value;scheduleMetaAutoSave()" />
+                <select style="width:95px;" onchange="novelMeta.characters[${i}].tier=this.value;scheduleMetaAutoSave()">
+                  <option value="main" ${tier === "main" ? "selected" : ""}>⭐ หลัก</option>
+                  <option value="supporting" ${tier === "supporting" ? "selected" : ""}>🔹 รอง</option>
+                  <option value="minor" ${tier === "minor" ? "selected" : ""}>▫️ ประกอบ</option>
+                </select>
+                <button class="btn sm danger" onclick="removeCharacter(${i})">×</button>
+              </div>
+              <input type="text" value="${esc(c.role)}" placeholder="บทบาท" style="margin-top:5px;" oninput="novelMeta.characters[${i}].role=this.value;scheduleMetaAutoSave()" />
+              <input type="text" value="${esc(c.traits)}" placeholder="นิสัย / ปมในใจ" style="margin-top:5px;" oninput="novelMeta.characters[${i}].traits=this.value;scheduleMetaAutoSave()" />
+              <input type="text" value="${esc(c.speech_style)}" placeholder="วิธีพูด / สรรพนาม" style="margin-top:5px;" oninput="novelMeta.characters[${i}].speech_style=this.value;scheduleMetaAutoSave()" />
+              <input type="text" value="${esc(c.current_state || "")}" placeholder="สถานะล่าสุดในเรื่อง" style="margin-top:5px;border-color:rgba(56,189,248,0.3);" oninput="novelMeta.characters[${i}].current_state=this.value;scheduleMetaAutoSave()" />
+            </div>
+          `;
+        }).join("") || `<p class="hint" style="margin-top:6px;">ยังไม่มีตัวละคร</p>`;
+      }
+      function addCharacter() {
+        if (!novelMeta) return;
+        novelMeta.characters.push({ name: "", role: "ตัวละครรอง", tier: "supporting", status: "active", traits: "", speech_style: "", current_state: "" });
+        renderCharacters();
+        scheduleMetaAutoSave();
+      }
+      function removeCharacter(i) {
+        novelMeta.characters.splice(i, 1);
+        renderCharacters();
+        scheduleMetaAutoSave();
+      }
+
+      // === CHAPTER CRUD ===
+      async function createBlankNovel() {
+        const res = await fetch("/api/novel/create", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: "นิยายเรื่องใหม่" }) }).then(r => r.json());
+        if (res.ok) {
+          renderNovelSelect(res.novels, res.novel.id);
+          await loadNovel(res.novel.id);
+          toast("สร้างนิยายเรื่องใหม่แล้ว");
+        }
+      }
+      async function deleteCurrentNovel() {
+        if (!novelMeta || !confirm(`ลบนิยายเรื่อง "${novelMeta.title}" ทั้งหมดออกจากคลังใช่ไหมครับ? (แนะนำกด 💾 Backup ก่อน)`)) return;
+        const res = await fetch(`/api/novel/${novelMeta.id}/delete`, { method: "POST" }).then(r => r.json());
+        if (res.ok) {
+          novelMeta = null;
+          activeChapter = null;
+          renderNovelSelect(res.novels || []);
+          if (res.novels && res.novels.length > 0) await loadNovel(res.novels[0].id);
+          else await createBlankNovel();
+          toast("ลบนิยายเรียบร้อยแล้ว");
+        }
+      }
+      async function addChapter() {
+        if (!novelMeta) return;
+        const res = await fetch(`/api/novel/${novelMeta.id}/chapter/create`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).then(r => r.json());
+        if (res.ok) {
+          novelMeta = res.novel;
+          renderNovelSelect(res.novels, novelMeta.id);
+          await openChapter(res.chapter.id);
+        }
+      }
+      async function deleteChapter(cid) {
+        if (!confirm("ลบตอนนี้ใช่ไหมครับ?")) return;
+        const res = await fetch(`/api/chapter/${cid}/delete`, { method: "POST" }).then(r => r.json());
+        if (res.ok) {
+          novelMeta = res.novel;
+          renderNovelSelect(res.novels, novelMeta.id);
+          if (activeChapter && activeChapter.id === cid) activeChapter = null;
+          await loadNovel(novelMeta.id);
+        }
+      }
+      async function moveChapter(cid, dir) {
+        const res = await fetch(`/api/chapter/${cid}/move`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ direction: dir }) }).then(r => r.json());
+        if (res.ok) {
+          novelMeta = res.novel;
+          renderChapterTree();
+          if (activeChapter) {
+            const updated = novelMeta.chapters.find(c => c.id === activeChapter.id);
+            if (updated) document.getElementById("ch-num-display").textContent = updated.number;
+          }
+        }
+      }
+
+      // === VERSIONS ===
+      async function loadVersions() {
+        if (!activeChapter) return;
+        const res = await fetch(`/api/chapter/${activeChapter.id}/versions`).then(r => r.json());
+        if (!res.ok) return;
+        document.getElementById("versions-list").innerHTML = (res.versions || []).map(v => {
+          const dt = new Date(v.created_at * 1000).toLocaleString("th-TH");
+          return `
+            <div class="card-mini">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <strong style="font-size:12px;color:var(--gold);">${esc(v.label)}</strong>
+                <button class="btn sm cyan" onclick="restoreVersion(${v.id})">↩️ กู้คืน</button>
+              </div>
+              <div class="hint">${dt} · ${(v.char_count || 0).toLocaleString()} ตัวอักษร</div>
+              <div class="hint" style="margin-top:4px;color:var(--ink-soft);">${esc(v.preview)}...</div>
+            </div>
+          `;
+        }).join("") || `<p class="hint">ยังไม่มีประวัติเวอร์ชั่นสำหรับตอนนี้</p>`;
+      }
+      async function restoreVersion(verId) {
+        if (!activeChapter || !confirm("กู้คืนเนื้อหาเวอร์ชั่นนี้ใช่ไหมครับ? (เวอร์ชั่นปัจจุบันจะถูกเซฟเก็บไว้ให้ก่อน)")) return;
+        const res = await fetch(`/api/chapter/${activeChapter.id}/restore`, {
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ version_id: verId }),
+        }).then(r => r.json());
+        if (res.ok) {
+          activeChapter = res.chapter;
+          document.getElementById("prose-editor").value = activeChapter.content || "";
+          updateChapterStats();
+          syncReader();
+          loadVersions();
+          toast("กู้คืนเวอร์ชั่นเรียบร้อย!");
+        }
+      }
+
+      // === READER ===
+      function setReaderTheme(t) { document.getElementById("reader-box").className = `reader-box ${t}`; }
+      function changeReaderFont(d) {
+        readerFont = Math.max(13, Math.min(24, readerFont + d * 1.5));
+        document.getElementById("reader-box").style.fontSize = readerFont + "px";
+      }
+      async function syncReader() {
+        const box = document.getElementById("reader-box");
+        const mode = document.getElementById("reader-mode")?.value || "current";
+        if (mode === "all" && novelMeta) {
+          const res = await fetch(`/api/novel/${novelMeta.id}/full`).then(r => r.json());
+          if (!res.ok) return;
+          const nv = res.novel;
+          let html = `<div style="text-align:center;margin-bottom:18px;border-bottom:1px solid rgba(148,163,184,0.25);padding-bottom:12px;">
+            <h2 style="margin:0;">${esc(nv.title)}</h2>
+            ${nv.subtitle ? `<div style="opacity:.7;font-size:.9em;margin-top:4px;">${esc(nv.subtitle)}</div>` : ""}
+          </div>`;
+          for (const ch of nv.chapters || []) {
+            html += `<h3 style="margin-top:20px;">ตอนที่ ${ch.number}: ${esc(ch.title || "")}</h3>`;
+            const b = (ch.content || "").trim();
+            if (b) html += b.split(/\n+/).map(p => p.trim()).filter(Boolean).map(p => `<p>${esc(p)}</p>`).join("");
+            else html += `<p style="opacity:.55;font-style:italic;text-indent:0;">[ยังไม่ได้เขียน — ${esc(ch.beat || "ว่าง")}]</p>`;
+          }
+          box.innerHTML = html;
+          return;
+        }
+        const title = document.getElementById("ch-title").value.trim() || (activeChapter ? `ตอนที่ ${activeChapter.number}` : "");
+        const body = (document.getElementById("prose-editor").value || "").trim();
+        if (!body) {
+          box.innerHTML = `<div style="opacity:.55;text-align:center;padding:28px 0;">ยังไม่มีเนื้อหาในตอนนี้</div>`;
+          return;
+        }
+        const paras = body.split(/\n+/).map(p => p.trim()).filter(Boolean).map(p => `<p>${esc(p)}</p>`).join("");
+        box.innerHTML = `<h3>ตอนที่ ${activeChapter?.number || ""}: ${esc(title)}</h3>${paras}`;
+      }
+
+      // === COPY FOR READAWRITE / DEK-D ===
+      async function copyForWebNovel() {
+        const title = document.getElementById("ch-title").value.trim();
+        const body = (document.getElementById("prose-editor").value || "").trim();
+        if (!body) { toast("ยังไม่มีเนื้อหาให้คัดลอกครับ"); return; }
+        const formatted = `ตอนที่ ${activeChapter?.number || ""}: ${title}\n\n` +
+          body.split(/\n+/).map(p => p.trim()).filter(Boolean).join("\n\n");
+        await navigator.clipboard.writeText(formatted);
+        toast("คัดลอกจัดหน้าพร้อมวางลง ReadAWrite / Dek-D แล้ว!");
+      }
+
+      // === FTS5 FULL-TEXT SEARCH ===
+      let searchTimer = null;
+      function runSearch() {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(async () => {
+          if (!novelMeta) return;
+          const q = document.getElementById("search-input").value.trim();
+          if (!q) { document.getElementById("search-results").innerHTML = ""; document.getElementById("search-meta").textContent = ""; return; }
+          const res = await fetch(`/api/novel/${novelMeta.id}/search?q=${encodeURIComponent(q)}`).then(r => r.json());
+          if (!res.ok) return;
+          document.getElementById("search-meta").textContent = `พบใน ${res.chapters.length} ตอน และ ${res.characters.length} ตัวละคร (${res.elapsed_ms} ms)`;
+          let html = "";
+          if (res.characters.length) {
+            html += `<div class="hint" style="color:var(--gold);margin-bottom:4px;">👥 ตัวละครที่ตรงกัน</div>`;
+            html += res.characters.map(c => `<div class="search-hit" onclick="closeModal('modal-search');switchInspector('bible');"><strong>${esc(c.name)}</strong> (${esc(c.role)}) — ${esc(c.traits || c.current_state || "")}</div>`).join("");
+          }
+          if (res.chapters.length) {
+            html += `<div class="hint" style="color:var(--gold);margin:10px 0 4px;">📚 ตอนที่ตรงกัน</div>`;
+            html += res.chapters.map(c => `<div class="search-hit" onclick="closeModal('modal-search');openChapter(${c.id});"><strong>ตอนที่ ${c.number}: ${esc(c.title)}</strong><div class="hint" style="margin-top:3px;color:var(--ink-soft);">${esc(c.snippet)}</div></div>`).join("");
+          }
+          document.getElementById("search-results").innerHTML = html || `<p class="hint">ไม่พบข้อความที่ค้นหา</p>`;
+        }, 160);
+      }
+
+      // === CO-WRITER & AI ACTIONS ===
+      async function startChapterAI(endpoint, extra = {}) {
+        if (!novelMeta || !activeChapter) { alert("กรุณาเลือกตอนก่อนครับ"); return; }
+        await saveChapterNow();
+        const llm = getActiveLLM();
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            novel_id: novelMeta.id,
+            chapter_id: activeChapter.id,
+            chapter_number: activeChapter.number,
+            length: document.getElementById("ed-length").value,
+            instruction: document.getElementById("ch-instruction").value.trim(),
+            provider: llm.provider, host: llm.host, model: llm.model, api_key: llm.api_key,
+            skills: [...selectedSkills],
+            ...extra,
+          }),
+        }).then(r => r.json());
+        if (!res.ok) { alert(res.error || "เกิดข้อผิดพลาด"); return; }
+        switchInspector("export");
+        pollJob();
+      }
+      function aiWriteChapter() { startChapterAI("/api/write-chapter"); }
+      function aiContinueChapter() { startChapterAI("/api/continue-chapter"); }
+      function aiPolishChapter() { startChapterAI("/api/polish-chapter"); }
+      function aiCheckContinuity() { startChapterAI("/api/check-continuity"); }
+      function aiCheckPlotHoles() { startChapterAI("/api/check-plot-holes"); }
+      function aiSuggestTitles() { startChapterAI("/api/suggest-titles"); }
+      function applySuggestedTitle(t) {
+        document.getElementById("ch-title").value = t;
+        document.getElementById("title-suggest-box").classList.add("hidden");
+        syncReader();
+        saveChapterNow();
+        toast(`เปลี่ยนชื่อตอนเป็น "${t}" แล้ว`);
+      }
+
+      function openRewriteBar() {
+        const ta = document.getElementById("prose-editor");
+        const start = ta.selectionStart, end = ta.selectionEnd;
+        const sel = ta.value.slice(start, end).trim();
+        if (!sel) { alert("กรุณาลากคลุมข้อความในหน้าเขียนที่ต้องการรีไรต์ก่อนครับ"); return; }
+        pendingSelRange = { start, end, text: ta.value.slice(start, end) };
+        document.getElementById("rw-len").textContent = sel.length;
+        document.getElementById("rw-result-box").classList.add("hidden");
+        document.getElementById("rewrite-bar").classList.remove("hidden");
+      }
+      function closeRewriteBar() { document.getElementById("rewrite-bar").classList.add("hidden"); }
+      function runRewriteSelection(instr) {
+        if (!pendingSelRange) return;
+        startChapterAI("/api/rewrite-selection", { selection: pendingSelRange.text, instruction: instr });
+      }
+      async function applyRewriteSelection() {
+        if (!pendingSelRange) return;
+        const ta = document.getElementById("prose-editor");
+        const replacement = document.getElementById("rw-result-text").value;
+        await saveChapterNow("ก่อนแทนที่ข้อความที่รีไรต์");
+        ta.value = ta.value.slice(0, pendingSelRange.start) + replacement + ta.value.slice(pendingSelRange.end);
+        updateChapterStats();
+        syncReader();
+        await saveChapterNow();
+        closeRewriteBar();
+        toast("แทนที่ข้อความที่รีไรต์เรียบร้อย!");
+      }
+
+      async function generateNovel(mode) {
+        const topic = document.getElementById("ol-topic").value.trim();
+        if (!topic) { alert("กรุณาพิมพ์พล็อตก่อนครับ"); return; }
+        const llm = getActiveLLM();
+        const res = await fetch("/api/generate-novel", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mode, topic,
+            provider: llm.provider, host: llm.host, model: llm.model, api_key: llm.api_key,
+            genre: document.getElementById("ol-genre").value.trim(),
+            pov: document.getElementById("ol-pov").value,
+            tone: document.getElementById("ol-tone").value.trim(),
+            chapters: Number(document.getElementById("ol-chapters").value) || 8,
+            length: document.getElementById("ol-length").value,
+            instruction: document.getElementById("ol-instruction").value.trim(),
+            skills: [...selectedSkills],
+          }),
+        }).then(r => r.json());
+        if (!res.ok) { alert(res.error || "เกิดข้อผิดพลาด"); return; }
+        closeModal("modal-ai-new");
+        switchInspector("export");
+        toast("เริ่มให้ Local LLM สร้างนิยายใหม่แล้ว!");
+        pollJob();
+      }
+
+      async function extendOutline() {
+        if (!novelMeta) return;
+        const llm = getActiveLLM();
+        const res = await fetch("/api/extend-outline", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            novel_id: novelMeta.id,
+            chapters: Number(document.getElementById("arc-count").value) || 10,
+            arc_title: document.getElementById("arc-title").value.trim(),
+            volume: Number(document.getElementById("arc-volume").value) || 1,
+            instruction: document.getElementById("arc-instruction").value.trim(),
+            provider: llm.provider, host: llm.host, model: llm.model, api_key: llm.api_key,
+            skills: [...selectedSkills],
+          }),
+        }).then(r => r.json());
+        if (!res.ok) { alert(res.error || "เกิดข้อผิดพลาด"); return; }
+        closeModal("modal-extend");
+        switchInspector("export");
+        pollJob();
+      }
+
+      async function writeBatch() {
+        if (!novelMeta) return;
+        const llm = getActiveLLM();
+        const res = await fetch("/api/write-batch", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            novel_id: novelMeta.id,
+            count: Number(document.getElementById("batch-count").value) || 5,
+            length: document.getElementById("ed-length").value,
+            provider: llm.provider, host: llm.host, model: llm.model, api_key: llm.api_key,
+            skills: [...selectedSkills],
+          }),
+        }).then(r => r.json());
+        if (!res.ok) { alert(res.error || "เกิดข้อผิดพลาด"); return; }
+        closeModal("modal-batch");
+        switchInspector("export");
+        pollJob();
+      }
+
+      // === EXPORT & BACKUP ===
+      async function exportNovel(fmt) {
+        if (!novelMeta) return;
+        await saveChapterNow();
+        const fromV = document.getElementById("exp-from").value.trim();
+        const toV = document.getElementById("exp-to").value.trim();
+        const volV = document.getElementById("exp-vol").value.trim();
+        const res = await fetch("/api/export-novel", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            novel_id: novelMeta.id, format: fmt,
+            from_chapter: fromV ? Number(fromV) : null,
+            to_chapter: toV ? Number(toV) : null,
+            volume_label: volV,
+          }),
+        }).then(r => r.json());
+        if (res.ok) { renderOutputs(res.outputs); toast(`Export สำเร็จ: ${res.files.join(", ")}`); }
+      }
+      async function backupNovelJSON() {
+        if (!novelMeta) return;
+        const res = await fetch(`/api/novel/${novelMeta.id}/backup-json`).then(r => r.json());
+        if (res.ok) { renderOutputs(res.outputs); toast(`สำรองข้อมูลลง output/${res.filename} แล้ว`); }
+      }
+      async function importNovelJSON(input) {
+        const f = input.files?.[0];
+        if (!f) return;
+        try {
+          const data = JSON.parse(await f.text());
+          const res = await fetch("/api/novel/import-json", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ data }) }).then(r => r.json());
+          if (res.ok) {
+            renderNovelSelect(res.novels, res.novel.id);
+            await loadNovel(res.novel.id);
+            toast("นำเข้านิยายจาก JSON เรียบร้อย!");
+          }
+        } catch (e) { alert("อ่านไฟล์ JSON ไม่ได้ครับ"); }
+        input.value = "";
+      }
+      function renderOutputs(outputs) {
+        document.getElementById("outputs-list").innerHTML = (outputs || []).map(o => `
+          <div class="card-mini" style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:7px 10px;">
+            <div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;">
+              <strong style="color:var(--gold);">[${esc(o.ext.toUpperCase())}]</strong> ${esc(o.name)} <span class="hint">(${o.size_kb}KB)</span>
+            </div>
+            <a class="btn sm ghost" href="${o.url}" target="_blank" style="text-decoration:none;">${["epub", "json"].includes(o.ext) ? "⬇️" : "👁️"}</a>
+          </div>
+        `).join("") || `<p class="hint" style="margin-top:6px;">ยังไม่มีไฟล์ Export</p>`;
+      }
+
+      async function stopJob() { await fetch("/api/stop-job", { method: "POST" }); toast("ส่งคำสั่งหยุดงานแล้ว"); }
+      async function openFolder() { await fetch("/api/open-folder", { method: "POST" }); }
+
+      // === JOB POLLING & LIVE PROGRESS BAR ===
+      function formatElapsed(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        const mm = String(Math.floor(s / 60)).padStart(2, "0");
+        const ss = String(s % 60).padStart(2, "0");
+        return `⏱ ${mm}:${ss}`;
+      }
+
+      function renderProgressBar(pct, label, state) {
+        const banner = document.getElementById("ai-progress-banner");
+        const fill = document.getElementById("ai-prog-fill");
+        const lblEl = document.getElementById("ai-prog-label");
+        const pctEl = document.getElementById("ai-prog-pct");
+        const stopBtn = document.getElementById("ai-prog-stop");
+        const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+
+        banner.classList.remove("hidden");
+        fill.style.width = clamped + "%";
+        fill.className = "progress-fill " + (state === "running" ? "running" : state === "error" ? "error" : "");
+        lblEl.textContent = label || "กำลังทำงาน...";
+        pctEl.textContent = clamped + "%";
+        stopBtn.classList.toggle("hidden", state !== "running");
+      }
+
+      function startProgressTicker() {
+        clearInterval(progressTickTimer);
+        progressTickTimer = setInterval(() => {
+          if (!lastJobRunning) { clearInterval(progressTickTimer); return; }
+          const elapsed = jobStartedAtMs ? (Date.now() - jobStartedAtMs) / 1000 : 0;
+          document.getElementById("ai-prog-timer").textContent = formatElapsed(elapsed);
+          // Smooth asymptotic glide between server milestones so UI always feels alive
+          const cap = Math.min(93, Math.max(serverProgress + 28, 88));
+          if (displayedProgress < serverProgress) {
+            displayedProgress = serverProgress;
+          } else if (displayedProgress < cap) {
+            displayedProgress += Math.max(0.35, (cap - displayedProgress) * 0.035);
+          }
+          document.getElementById("ai-prog-fill").style.width = Math.round(displayedProgress) + "%";
+          document.getElementById("ai-prog-pct").textContent = Math.round(displayedProgress) + "%";
+        }, 500);
+      }
+
+      function updateJobUI(job) {
+        const pill = document.getElementById("job-pill");
+        const running = Boolean(job.running);
+        pill.className = "pill " + (running ? "warn" : job.status === "done" ? "ok" : "");
+        pill.textContent = running ? `⏳ ${job.mode}` : job.status === "done" ? "✅ เสร็จสิ้น" : job.status === "error" ? "❌ ผิดพลาด" : "พร้อมทำงาน";
+        document.getElementById("btn-stop-top").classList.toggle("hidden", !running);
+        if (job.logs && job.logs.length) {
+          const lb = document.getElementById("log-box");
+          lb.textContent = job.logs.join("\n");
+          lb.scrollTop = lb.scrollHeight;
+        }
+
+        const streamBox = document.getElementById("ai-live-stream");
+        if (running) {
+          clearTimeout(progressHideTimer);
+          if (!lastJobRunning) {
+            displayedProgress = Math.max(6, Number(job.progress) || 6);
+          }
+          serverProgress = Number(job.progress) || 6;
+          if (serverProgress > displayedProgress) displayedProgress = serverProgress;
+          jobStartedAtMs = job.started_at ? job.started_at * 1000 : (jobStartedAtMs || Date.now());
+          const elapsed = (Date.now() - jobStartedAtMs) / 1000;
+          document.getElementById("ai-prog-timer").textContent = formatElapsed(elapsed);
+          renderProgressBar(displayedProgress, `✍️ ${job.progress_label || job.mode || "กำลังให้ AI เขียน..."}`, "running");
+          if (job.stream_text) {
+            streamBox.classList.remove("hidden");
+            streamBox.textContent = job.stream_text;
+            streamBox.scrollTop = streamBox.scrollHeight;
+          } else {
+            streamBox.classList.add("hidden");
+          }
+          lastJobRunning = true;
+          startProgressTicker();
+          return;
+        }
+        streamBox.classList.add("hidden");
+
+        clearInterval(progressTickTimer);
+        if (lastJobRunning && !running) {
+          if (job.status === "done") {
+            displayedProgress = 100;
+            renderProgressBar(100, `✅ ${job.progress_label || "AI เขียนเสร็จเรียบร้อย!"}`, "done");
+            progressHideTimer = setTimeout(() => {
+              document.getElementById("ai-progress-banner").classList.add("hidden");
+            }, 4500);
+          } else if (job.status === "error") {
+            renderProgressBar(displayedProgress || 100, `❌ ${job.progress_label || "เกิดข้อผิดพลาดระหว่างทำงาน"}`, "error");
+          }
+
+          if (job.status === "done") {
+            if (job.result_type === "rewrite_selection" && job.result_text) {
+              document.getElementById("rw-result-text").value = job.result_text;
+              document.getElementById("rw-result-box").classList.remove("hidden");
+              document.getElementById("rewrite-bar").classList.remove("hidden");
+              toast("รีไรต์ข้อความเสร็จแล้ว — กดแทนที่ได้เลย!");
+            } else if (job.result_type === "continuity_report" && job.result_text) {
+              document.getElementById("continuity-text").textContent = job.result_text;
+              document.getElementById("continuity-box").classList.remove("hidden");
+              toast("ตรวจความต่อเนื่องเสร็จแล้ว!");
+            } else if (job.result_type === "title_suggestions" && job.result_text) {
+              try {
+                const arr = JSON.parse(job.result_text);
+                document.getElementById("title-suggest-list").innerHTML = (arr || []).map(item =>
+                  `<button type="button" class="chip" onclick="applySuggestedTitle('${esc(item.title).replace(/'/g, "\\'")}')">✨ ${esc(item.title)} <span style="opacity:.6;">(${esc(item.vibe || "")})</span></button>`
+                ).join("");
+                document.getElementById("title-suggest-box").classList.remove("hidden");
+                toast("ได้ 5 ตัวเลือกชื่อตอนแล้ว!");
+              } catch (e) {}
+            } else if (job.novel_id) {
+              loadNovel(job.novel_id, job.chapter_id || null);
+              toast("Local LLM ทำงานเสร็จแล้ว! โหลดเนื้อหาล่าสุดเรียบร้อย");
+            }
+          }
+        }
+        lastJobRunning = running;
+      }
+
+      async function pollJob() {
+        clearTimeout(pollTimer);
+        try {
+          const res = await fetch("/api/job").then(r => r.json());
+          if (res.ok) {
+            renderNovelSelect(res.novels || []);
+            renderOutputs(res.outputs || []);
+            updateJobUI(res.job);
+            if (res.job.running) pollTimer = setTimeout(pollJob, 350);
+          }
+        } catch (e) {}
+      }
+
+      async function init() {
+        renderGenrePresets();
+        const st = await fetch("/api/status").then(r => r.json());
+        allProviders = st.providers || [];
+        document.getElementById("llm-provider").innerHTML = allProviders.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("");
+        const cfg = st.llm_config || { provider: "ollama", host: "http://127.0.0.1:11434", model: "", api_key: "" };
+        document.getElementById("llm-provider").value = cfg.provider || "ollama";
+        document.getElementById("llm-host").value = cfg.host || "http://127.0.0.1:11434";
+        document.getElementById("llm-apikey").value = cfg.api_key || "";
+        document.getElementById("llm-model-custom").value = cfg.model || "";
+        populateModelSelect(st.llm_models || [], cfg.model);
+        updateLLMPill(cfg.provider, st.llm_running, st.llm_models || [], st.llm_error);
+
+        allSkills = st.skills || [];
+        const existingIds = new Set(allSkills.map(s => s.id));
+        selectedSkills = new Set([...selectedSkills].filter(id => existingIds.has(id)));
+        renderSkillGrids();
+
+        renderNovelSelect(st.novels || []);
+        renderOutputs(st.outputs || []);
+        updateJobUI(st.job || {});
+
+        if (st.novels && st.novels.length > 0) await loadNovel(st.novels[0].id);
+        else await createBlankNovel();
+        if (st.job && st.job.running) pollJob();
+      }
+      init();
+    </script>
+  </body>
+</html>

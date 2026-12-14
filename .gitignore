@@ -1,0 +1,14 @@
+# Local user data & secrets
+llm_config.json
+novel_studio.db
+novel_studio.db-wal
+novel_studio.db-shm
+novels/
+output/
+_work/
+refs/
+
+# Python cache
+__pycache__/
+*.pyc
+.venv/
