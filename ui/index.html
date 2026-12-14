@@ -577,7 +577,8 @@
         padding: 12px 14px;
         font-size: 13px;
         white-space: pre-wrap;
-        max-height: 220px;
+        flex-shrink: 0;
+        max-height: 460px;
         overflow-y: auto;
       }
 
@@ -821,6 +822,7 @@
                 <button class="btn sm ghost" onclick="document.getElementById('continuity-box').classList.add('hidden')">ซ่อน</button>
               </div>
               <div id="continuity-text"></div>
+              <div id="continuity-fixes" class="hidden" style="margin-top:10px;border-top:1px solid rgba(125,211,252,0.22);padding-top:10px;"></div>
             </div>
 
             <div class="chapter-title-row">
@@ -828,6 +830,19 @@
               <span id="ch-status-badge" class="pill" style="font-size:11px;padding:2px 8px;">📋 โครงเรื่อง</span>
               <input id="ch-title" type="text" placeholder="ชื่อตอน..." oninput="scheduleChapterAutoSave();syncReader()" />
               <button class="btn sm ghost" onclick="aiSuggestTitles()" title="ให้ AI คิด 5 ชื่อตอนที่น่าดึงดูด">🪄 คิดชื่อตอน</button>
+              <button class="btn sm ghost" onclick="aiIllustrateChapter()" title="ให้ Local LLM วาดภาพประกอบหัวตอนแบบ SVG">🎨 วาดภาพประกอบ</button>
+              <button id="btn-reopen-continuity" class="btn sm cyan hidden" onclick="document.getElementById('modal-continuity').classList.remove('hidden')" title="เปิดหน้าต่างรายงานตรวจพล็อต/จุดแก้ไขล่าสุด">📋 ผลตรวจล่าสุด</button>
+            </div>
+
+            <div id="chapter-illust-box" class="card-mini hidden" style="margin-top:0;padding:8px 10px;border-color:rgba(125,211,252,0.32);">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <strong style="font-size:12px;color:var(--sky);">🎨 ภาพประกอบประจำตอน (SVG Local)</strong>
+                <div style="display:flex;gap:5px;">
+                  <button class="btn sm ghost" onclick="aiIllustrateChapter()">🔄 วาดใหม่</button>
+                  <button class="btn sm danger" onclick="clearChapterIllustration()">✖ ลบ</button>
+                </div>
+              </div>
+              <div id="chapter-illust-svg" style="border-radius:8px;overflow:hidden;line-height:0;background:#0d1017;"></div>
             </div>
 
             <div id="title-suggest-box" class="card-mini hidden" style="margin-top:0;border-color:rgba(229,181,103,0.4);">
@@ -965,9 +980,12 @@
           <label style="margin-top:12px;">🧠 สกิลการเขียนที่ใช้งาน (เฉพาะสกิลงานเขียน)</label>
           <div id="ed-skills" class="skill-grid"></div>
 
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px;gap:6px;flex-wrap:wrap;">
             <strong style="font-size:13px;">👥 ตัวละคร (<span id="char-count">0</span>)</strong>
-            <button class="btn sm gold" onclick="addCharacter()">+ เพิ่ม</button>
+            <div style="display:flex;gap:5px;">
+              <button class="btn sm cyan" onclick="aiAutoCharacters()" title="ให้ AI สแกนตัวละครจากเนื้อเรื่องเฉพาะเรื่องนี้เท่านั้น">✨ AI สแกนตัวละคร</button>
+              <button class="btn sm gold" onclick="addCharacter()">+ เพิ่ม</button>
+            </div>
           </div>
           <input id="char-search" type="text" placeholder="🔍 ค้นหาตัวละคร..." style="margin-top:6px;" oninput="renderCharacters()" />
           <div id="chars-list"></div>
@@ -993,11 +1011,22 @@
           <p class="hint" style="margin-top:3px;">แนบไฟล์ .txt/.md/.json/.csv หรือใส่ Path ในเครื่อง AI จะคัดเฉพาะย่อหน้าที่เกี่ยวข้องเข้าพรอมต์</p>
           <div id="reffiles-list"></div>
 
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;gap:6px;flex-wrap:wrap;">
             <strong style="font-size:13px;">🕸️ แผนผังความสัมพันธ์ตัวละคร</strong>
-            <button class="btn sm cyan" onclick="addRelationship()">+ เชื่อมโยง</button>
+            <div style="display:flex;gap:5px;align-items:center;">
+              <select id="rel-filter-type" style="width:auto;padding:3px 7px;font-size:11.5px;" onchange="renderRelationshipGraph()">
+                <option value="">ทุกประเภท</option>
+                <option value="พันธมิตร">พันธมิตร</option>
+                <option value="ความรัก/เคมี">ความรัก/เคมี</option>
+                <option value="คู่ปรับ/ศัตรู">คู่ปรับ/ศัตรู</option>
+                <option value="ครอบครัว">ครอบครัว</option>
+                <option value="ความลับ">ความลับ</option>
+              </select>
+              <button class="btn sm gold" onclick="aiAutoRelationships()" title="ให้ AI สแกนตัวละครและเนื้อเรื่องเพื่อสร้างเส้นความสัมพันธ์อัตโนมัติ">✨ AI เชื่อมโยง</button>
+              <button class="btn sm cyan" onclick="addRelationship()">+ เชื่อมโยง</button>
+            </div>
           </div>
-          <div id="rel-svg-wrap" class="card-mini" style="padding:8px;text-align:center;background:#0d1017;"></div>
+          <div id="rel-svg-wrap" class="card-mini" style="padding:8px;text-align:center;background:#0d1017;user-select:none;"></div>
           <div id="rel-list"></div>
 
           <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;">
@@ -1086,6 +1115,36 @@
         </div>
         <div id="search-meta" class="hint" style="margin-top:7px;"></div>
         <div id="search-results" style="margin-top:10px;"></div>
+      </div>
+    </div>
+
+    <!-- MODAL: CONTINUITY & PLOT-HOLE REVIEW -->
+    <div id="modal-continuity" class="modal-backdrop hidden" onclick="if(event.target===this)closeModal('modal-continuity')">
+      <div class="modal" style="max-width:820px;width:92vw;max-height:86vh;display:flex;flex-direction:column;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-shrink:0;">
+          <h3 style="margin:0;color:var(--sky);">🕵️ รายงานตรวจความต่อเนื่อง / พล็อตหลุด</h3>
+          <button class="btn sm ghost" onclick="closeModal('modal-continuity')">✖ ปิด</button>
+        </div>
+        <div style="overflow-y:auto;flex:1;padding-right:4px;">
+          <div id="continuity-modal-text" style="white-space:pre-wrap;font-size:13.5px;line-height:1.7;background:rgba(56,189,248,0.06);border:1px solid rgba(56,189,248,0.28);border-radius:10px;padding:12px 14px;"></div>
+          <div id="continuity-modal-fixes" style="margin-top:12px;"></div>
+          <div class="card-mini" style="margin-top:12px;border-color:rgba(229,181,103,0.38);background:rgba(229,181,103,0.05);">
+            <strong style="font-size:12.5px;color:var(--gold);">🤖 หรือให้ AI ปรับแก้ตอนนี้ตามคำแนะนำ (แสดงเป็นร่างก่อนทับต้นฉบับ)</strong>
+            <textarea id="continuity-ai-fix-inst" style="min-height:58px;font-size:12.5px;margin-top:6px;" placeholder="พิมพ์คำสั่งเพิ่มเติม หรือปล่อยไว้ตามค่าเริ่มต้นเพื่อให้ AI แก้ตามรายงานด้านบน..."></textarea>
+            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px;">
+              <button class="btn sm ghost" onclick="closeModal('modal-continuity')">ปิดไว้ก่อน</button>
+              <button class="btn sm gold" onclick="aiApplyContinuityAdvice()">🤖 ให้ AI แก้ไขตอนนี้ตามคำแนะนำ</button>
+            </div>
+          </div>
+          <div class="card-mini" style="margin-top:10px;border-color:rgba(56,189,248,0.35);background:rgba(56,189,248,0.05);">
+            <strong style="font-size:12.5px;color:var(--sky);">⚡ หรือให้ AI ไล่แก้หลายตอนอัตโนมัติ (Batch Fix — เก็บ Snapshot สำรองก่อนแก้ทุกตอน)</strong>
+            <div id="continuity-detected-chapters" class="hint" style="font-size:11.5px;margin-top:4px;"></div>
+            <div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap;">
+              <input id="continuity-batch-range" type="text" style="flex:1;min-width:180px;font-size:12.5px;" placeholder="ระบุเลขตอนหรือช่วงตอน เช่น 15-20 หรือ 15, 23, 25-30" />
+              <button class="btn sm" style="background:rgba(56,189,248,0.18);border-color:rgba(56,189,248,0.45);color:var(--sky);" onclick="aiApplyContinuityBatchFix()">⚡ ไล่แก้ตามช่วงตอน</button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -1508,6 +1567,7 @@
         const pickId = openChapterId || (activeChapter && chapters.some(c => c.id === activeChapter.id) ? activeChapter.id : (chapters[0]?.id || null));
         if (pickId) await openChapter(pickId);
         else { activeChapter = null; clearEditor(); }
+        restoreContinuitySession(novelMeta.id);
       }
 
       function renderChapterTree() {
@@ -1569,6 +1629,7 @@
         document.getElementById("ch-beat").value = activeChapter.beat || "";
         document.getElementById("ch-summary").value = activeChapter.summary || "";
         document.getElementById("prose-editor").value = activeChapter.content || "";
+        renderChapterIllustration(activeChapter.illustration_svg || "");
         updateChapterStats();
         renderChapterTree();
         syncReader();
@@ -1580,6 +1641,7 @@
         for (const id of ["ch-arc", "ch-title", "ch-setting", "ch-beat", "ch-summary", "prose-editor"]) {
           document.getElementById(id).value = "";
         }
+        renderChapterIllustration("");
         updateChapterStats();
         syncReader();
       }
@@ -1614,6 +1676,7 @@
           beat: document.getElementById("ch-beat").value,
           summary: document.getElementById("ch-summary").value,
           content: document.getElementById("prose-editor").value,
+          illustration_svg: activeChapter.illustration_svg || "",
         };
         if (snapshotLabel) payload.snapshot_label = snapshotLabel;
         const res = await fetch(`/api/chapter/${activeChapter.id}/save`, {
@@ -1775,37 +1838,75 @@
         "ครอบครัว": "#38bdf8",
         "ความลับ": "#c084fc",
       };
+      const relNodePos = {};
+      function shortCharLabel(name) {
+        const base = String(name || "").replace(/\s*\([^)]*\)\s*/g, "").trim() || String(name || "").trim();
+        return base.length > 9 ? base.slice(0, 8) + "…" : base;
+      }
       function renderRelationshipGraph() {
-        const rels = novelMeta?.relationships || [];
+        const allRels = novelMeta?.relationships || [];
+        const filterType = (document.getElementById("rel-filter-type")?.value || "").trim();
+        const rels = filterType ? allRels.filter(r => (r.rel_type || "") === filterType) : allRels;
         const wrap = document.getElementById("rel-svg-wrap");
         const nodesSet = new Set();
         rels.forEach(r => { if (r.source_name) nodesSet.add(r.source_name); if (r.target_name) nodesSet.add(r.target_name); });
         const nodes = [...nodesSet];
         if (!nodes.length) {
-          wrap.innerHTML = `<p class="hint" style="padding:14px 0;">เพิ่มความสัมพันธ์ด้านล่างเพื่อสร้างแผนผังตัวละคร</p>`;
+          wrap.innerHTML = `<p class="hint" style="padding:14px 0;">${filterType ? "ไม่มีความสัมพันธ์ประเภทนี้" : "เพิ่มความสัมพันธ์ด้านล่างเพื่อสร้างแผนผังตัวละคร"}</p>`;
           return;
         }
-        const W = 340, H = 220, cx = W / 2, cy = H / 2, R = 76;
-        const pos = {};
+        const W = 340, H = 240, cx = W / 2, cy = H / 2, R = Math.min(84, 52 + nodes.length * 6);
+        const charInfoMap = {};
+        (novelMeta?.characters || []).forEach(c => {
+          charInfoMap[(c.name || "").trim().toLowerCase()] = c;
+        });
         nodes.forEach((n, idx) => {
-          const ang = (2 * Math.PI * idx) / nodes.length - Math.PI / 2;
-          pos[n] = { x: cx + R * Math.cos(ang), y: cy + R * Math.sin(ang) };
+          if (!relNodePos[n]) {
+            const ang = (2 * Math.PI * idx) / nodes.length - Math.PI / 2;
+            relNodePos[n] = { x: cx + R * Math.cos(ang), y: cy + R * Math.sin(ang) };
+          }
         });
         const edgesSvg = rels.map(r => {
-          const a = pos[r.source_name], b = pos[r.target_name];
+          const a = relNodePos[r.source_name], b = relNodePos[r.target_name];
           if (!a || !b) return "";
           const col = REL_COLORS[r.rel_type] || "#94a3b8";
           const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-          return `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="${col}" stroke-width="1.8" stroke-opacity="0.75"/>`
-            + `<text x="${mx.toFixed(1)}" y="${(my - 3).toFixed(1)}" fill="${col}" font-size="9" text-anchor="middle">${esc(r.rel_type)}</text>`;
+          const tip = `${r.source_name} ↔ ${r.target_name} (${r.rel_type || ""})${r.description ? ": " + r.description : ""}`;
+          return `<g><title>${esc(tip)}</title>`
+            + `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="${col}" stroke-width="2" stroke-opacity="0.82"/>`
+            + `<text x="${mx.toFixed(1)}" y="${(my - 4).toFixed(1)}" fill="${col}" font-size="9" text-anchor="middle">${esc(r.rel_type || "")}</text></g>`;
         }).join("");
-        const nodesSvg = nodes.map(n => {
-          const p = pos[n];
-          const short = n.length > 9 ? n.slice(0, 8) + "…" : n;
-          return `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="20" fill="#1a1e29" stroke="#e5b567" stroke-width="1.5"/>`
-            + `<text x="${p.x.toFixed(1)}" y="${(p.y + 3).toFixed(1)}" fill="#f3f1ec" font-size="9.5" font-weight="600" text-anchor="middle">${esc(short)}</text>`;
+        const nodesSvg = nodes.map((n, idx) => {
+          const p = relNodePos[n];
+          const info = charInfoMap[n.trim().toLowerCase()];
+          const tier = (info?.tier || "supporting").toLowerCase();
+          const rad = tier === "main" ? 23 : tier === "minor" ? 16 : 19;
+          const stroke = tier === "main" ? "#e5b567" : tier === "minor" ? "#64748b" : "#7dd3fc";
+          const tip = info ? `${n} (${info.role || tier})` : n;
+          return `<g class="rel-node" data-node-idx="${idx}" style="cursor:grab;"><title>${esc(tip)} (ลากเพื่อจัดตำแหน่ง)</title>`
+            + `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${rad}" fill="#1a1e29" stroke="${stroke}" stroke-width="1.8"/>`
+            + `<text x="${p.x.toFixed(1)}" y="${(p.y + 3).toFixed(1)}" fill="#f3f1ec" font-size="9.5" font-weight="600" text-anchor="middle" pointer-events="none">${esc(shortCharLabel(n))}</text></g>`;
         }).join("");
-        wrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-height:220px;">${edgesSvg}${nodesSvg}</svg>`;
+        wrap.innerHTML = `<svg id="rel-svg-canvas" viewBox="0 0 ${W} ${H}" width="100%" style="max-height:240px;">${edgesSvg}${nodesSvg}</svg>`
+          + `<div class="hint" style="font-size:10.5px;margin-top:3px;">ชี้เมาส์เพื่อดูชื่อเต็ม · ลากวงกลมเพื่อจัดตำแหน่ง</div>`;
+        const svgEl = document.getElementById("rel-svg-canvas");
+        let dragNode = null;
+        svgEl.querySelectorAll(".rel-node").forEach(g => {
+          g.addEventListener("pointerdown", e => {
+            dragNode = nodes[Number(g.dataset.nodeIdx)];
+            g.setPointerCapture(e.pointerId);
+          });
+        });
+        svgEl.addEventListener("pointermove", e => {
+          if (!dragNode) return;
+          const rect = svgEl.getBoundingClientRect();
+          const x = Math.max(24, Math.min(W - 24, ((e.clientX - rect.left) / rect.width) * W));
+          const y = Math.max(24, Math.min(H - 24, ((e.clientY - rect.top) / rect.height) * H));
+          relNodePos[dragNode] = { x, y };
+          renderRelationshipGraph();
+        });
+        svgEl.addEventListener("pointerup", () => { dragNode = null; });
+        svgEl.addEventListener("pointercancel", () => { dragNode = null; });
       }
       function renderRelationships() {
         renderRelationshipGraph();
@@ -1877,6 +1978,7 @@
                   <option value="supporting" ${tier === "supporting" ? "selected" : ""}>🔹 รอง</option>
                   <option value="minor" ${tier === "minor" ? "selected" : ""}>▫️ ประกอบ</option>
                 </select>
+                <button class="btn sm ghost" title="เปลี่ยนชื่อตัวละครนี้ทั้งเรื่อง (ทุกตอน + ความสัมพันธ์ + Bible)" onclick="renameCharacterAcrossNovel(${i})">✏️</button>
                 <button class="btn sm danger" onclick="removeCharacter(${i})">×</button>
               </div>
               <input type="text" value="${esc(c.role)}" placeholder="บทบาท" style="margin-top:5px;" oninput="novelMeta.characters[${i}].role=this.value;scheduleMetaAutoSave()" />
@@ -1887,6 +1989,25 @@
           `;
         }).join("") || `<p class="hint" style="margin-top:6px;">ยังไม่มีตัวละคร</p>`;
       }
+      async function renameCharacterAcrossNovel(i) {
+        if (!novelMeta) return;
+        const c = (novelMeta.characters || [])[i];
+        const oldName = (c?.name || "").trim();
+        if (!oldName) { toast("ตัวละครนี้ยังไม่มีชื่อเดิม", true); return; }
+        const newName = prompt(`เปลี่ยนชื่อตัวละคร "${oldName}" ทั้งเรื่อง (เฉพาะเรื่องนี้)\nกรอกชื่อใหม่:`, oldName);
+        if (!newName || !newName.trim() || newName.trim() === oldName) return;
+        if (!confirm(`ยืนยันเปลี่ยน "${oldName}" → "${newName.trim()}" ทุกตอน, ความสัมพันธ์ และ Story Bible ของเรื่องนี้?`)) return;
+        await saveChapterNow();
+        const res = await fetch(`/api/novel/${novelMeta.id}/rename-character`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ old_name: oldName, new_name: newName.trim() }),
+        }).then(r => r.json());
+        if (!res.ok) { alert(res.error || "เปลี่ยนชื่อไม่สำเร็จ"); return; }
+        await loadNovel(novelMeta.id, activeChapter?.id || null);
+        toast(`เปลี่ยนชื่อ "${oldName}" → "${newName.trim()}" เรียบร้อย (${res.total_replacements} จุด ใน ${res.chapters_updated} ตอน)`);
+      }
+
       function addCharacter() {
         if (!novelMeta) return;
         novelMeta.characters.push({ name: "", role: "ตัวละครรอง", tier: "supporting", status: "active", traits: "", speech_style: "", current_state: "" });
@@ -2018,7 +2139,10 @@
           return;
         }
         const paras = body.split(/\n+/).map(p => p.trim()).filter(Boolean).map(p => `<p>${esc(p)}</p>`).join("");
-        box.innerHTML = `<h3>ตอนที่ ${activeChapter?.number || ""}: ${esc(title)}</h3>${paras}`;
+        const illustHtml = activeChapter?.illustration_svg
+          ? `<div style="margin:8px 0 14px;border-radius:8px;overflow:hidden;line-height:0;">${activeChapter.illustration_svg}</div>`
+          : "";
+        box.innerHTML = `<h3>ตอนที่ ${activeChapter?.number || ""}: ${esc(title)}</h3>${illustHtml}${paras}`;
       }
 
       // === COPY FOR READAWRITE / DEK-D ===
@@ -2089,6 +2213,29 @@
       function aiCheckContinuity() { startChapterAI("/api/check-continuity"); }
       function aiCheckPlotHoles() { startChapterAI("/api/check-plot-holes"); }
       function aiSuggestTitles() { startChapterAI("/api/suggest-titles"); }
+      function aiIllustrateChapter() { startChapterAI("/api/illustrate-chapter"); }
+      function aiAutoRelationships() { startChapterAI("/api/auto-relationships"); }
+      function aiAutoCharacters() { startChapterAI("/api/auto-characters"); }
+      function renderChapterIllustration(svgStr) {
+        const box = document.getElementById("chapter-illust-box");
+        const holder = document.getElementById("chapter-illust-svg");
+        const clean = (svgStr || "").trim();
+        if (clean && clean.toLowerCase().includes("<svg")) {
+          holder.innerHTML = clean;
+          box.classList.remove("hidden");
+        } else {
+          holder.innerHTML = "";
+          box.classList.add("hidden");
+        }
+      }
+      function clearChapterIllustration() {
+        if (!activeChapter) return;
+        activeChapter.illustration_svg = "";
+        renderChapterIllustration("");
+        syncReader();
+        scheduleChapterAutoSave();
+        toast("ลบภาพประกอบตอนนี้แล้ว");
+      }
       function applySuggestedTitle(t) {
         document.getElementById("ch-title").value = t;
         document.getElementById("title-suggest-box").classList.add("hidden");
@@ -2344,9 +2491,16 @@
               document.getElementById("rewrite-bar").classList.remove("hidden");
               toast("รีไรต์ข้อความเสร็จแล้ว — กดแทนที่ได้เลย!");
             } else if (job.result_type === "continuity_report" && job.result_text) {
-              document.getElementById("continuity-text").textContent = job.result_text;
-              document.getElementById("continuity-box").classList.remove("hidden");
+              renderContinuityReport(job.result_text);
               toast("ตรวจความต่อเนื่องเสร็จแล้ว!");
+            } else if (job.result_type === "chapter_illustration" && job.result_text) {
+              if (activeChapter) {
+                activeChapter.illustration_svg = job.result_text;
+                renderChapterIllustration(job.result_text);
+                syncReader();
+                saveChapterNow();
+                toast("วาดภาพประกอบหัวตอน (SVG) เรียบร้อยแล้ว!");
+              }
             } else if (job.result_type === "title_suggestions" && job.result_text) {
               try {
                 const arr = JSON.parse(job.result_text);
@@ -2363,6 +2517,282 @@
           }
         }
         lastJobRunning = running;
+      }
+
+      let continuityFixes = [];
+      let lastContinuityReport = "";
+
+      function renderContinuityReport(rawText) {
+        let reportText = rawText || "";
+        continuityFixes = [];
+        const marker = "---FIXES---";
+        const mIdx = reportText.indexOf(marker);
+        if (mIdx !== -1) {
+          let jsonPart = reportText.slice(mIdx + marker.length).trim()
+            .replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+          reportText = reportText.slice(0, mIdx).trim();
+          const lb = jsonPart.indexOf("["), rb = jsonPart.lastIndexOf("]");
+          if (lb !== -1 && rb > lb) jsonPart = jsonPart.slice(lb, rb + 1);
+          try {
+            const parsed = JSON.parse(jsonPart);
+            if (Array.isArray(parsed)) {
+              continuityFixes = parsed
+                .filter(x => x && typeof x === "object" && (x.find || "").trim() && (x.replace || "").trim())
+                .map(x => ({
+                  reason: String(x.reason || "จุดแนะนำให้แก้ไข").trim(),
+                  find: String(x.find).trim(),
+                  replace: String(x.replace).trim(),
+                  status: "pending",
+                }));
+            }
+          } catch (e) {}
+        }
+        lastContinuityReport = reportText;
+        document.getElementById("continuity-modal-text").textContent = reportText;
+        document.getElementById("continuity-ai-fix-inst").value =
+          "แก้ไขจุดขัดแย้ง/พล็อตหลุด และปรับปรุงเนื้อหาตอนนี้ตามรายงานต่อไปนี้ โดยรักษาโครงเรื่องหลักและสำนวนเดิม:\n" + reportText.slice(0, 3600);
+        populateContinuityBatchRange(reportText);
+        renderContinuityFixes();
+        saveContinuitySession();
+        document.getElementById("btn-reopen-continuity").classList.remove("hidden");
+        document.getElementById("modal-continuity").classList.remove("hidden");
+      }
+
+      function saveContinuitySession() {
+        if (!novelMeta?.id || !lastContinuityReport) return;
+        try {
+          localStorage.setItem("ns_continuity_" + novelMeta.id, JSON.stringify({
+            reportText: lastContinuityReport,
+            fixes: continuityFixes,
+          }));
+        } catch (e) {}
+      }
+
+      function restoreContinuitySession(novelId) {
+        const btn = document.getElementById("btn-reopen-continuity");
+        continuityFixes = [];
+        lastContinuityReport = "";
+        try {
+          const raw = localStorage.getItem("ns_continuity_" + novelId);
+          if (raw) {
+            const saved = JSON.parse(raw);
+            if (saved && saved.reportText) {
+              lastContinuityReport = saved.reportText;
+              continuityFixes = Array.isArray(saved.fixes) ? saved.fixes : [];
+              document.getElementById("continuity-modal-text").textContent = lastContinuityReport;
+              document.getElementById("continuity-ai-fix-inst").value =
+                "แก้ไขจุดขัดแย้ง/พล็อตหลุด และปรับปรุงเนื้อหาตอนนี้ตามรายงานต่อไปนี้ โดยรักษาโครงเรื่องหลักและสำนวนเดิม:\n" + lastContinuityReport.slice(0, 3600);
+              populateContinuityBatchRange(lastContinuityReport);
+              renderContinuityFixes();
+              btn.classList.remove("hidden");
+              return;
+            }
+          }
+        } catch (e) {}
+        btn.classList.add("hidden");
+      }
+
+      function renderContinuityFixes() {
+        const box = document.getElementById("continuity-modal-fixes");
+        if (!continuityFixes.length) {
+          box.innerHTML = `<div class="hint" style="font-size:12px;">💡 รายงานนี้เป็นภาพรวม/คำแนะนำทั่วไป — สามารถกดปุ่ม <strong>🤖 ให้ AI แก้ไขตอนนี้ตามคำแนะนำ</strong> ด้านล่าง (ระบบจะแสดงร่างให้ตรวจก่อนทับต้นฉบับ) หรือแก้เองใน Editor ได้ทันที</div>`;
+          return;
+        }
+        const editorVal = document.getElementById("prose-editor").value || "";
+        const pendingMatched = continuityFixes.filter(f => f.status === "pending" && editorVal.includes(f.find)).length;
+        let html = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <strong style="font-size:12.5px;color:var(--gold);">🛠️ จุดแนะนำให้แก้ไขเฉพาะท่อน (${continuityFixes.length} จุด) — ตรวจทานหรือพิมพ์แก้เองก่อนกดยืนยันได้</strong>
+          ${pendingMatched > 1 ? `<button class="btn sm gold" onclick="applyAllContinuityFixes()">✅ แทนที่ทั้งหมด (${pendingMatched} จุด)</button>` : ""}
+        </div>`;
+        html += continuityFixes.map((f, idx) => {
+          const found = editorVal.includes(f.find);
+          const done = f.status === "applied";
+          const skipped = f.status === "skipped";
+          if (skipped) return "";
+          const badge = done
+            ? `<span class="pill" style="font-size:11px;padding:1px 7px;background:rgba(74,222,128,0.18);color:#86efac;">✅ แทนที่แล้ว</span>`
+            : (found
+              ? `<span class="pill" style="font-size:11px;padding:1px 7px;background:rgba(125,211,252,0.16);color:var(--sky);">พบจุดในเนื้อหา</span>`
+              : `<span class="pill" style="font-size:11px;padding:1px 7px;background:rgba(251,191,36,0.16);color:var(--gold);">ไม่พบข้อความตรงเป๊ะ</span>`);
+          return `<div class="card-mini" style="margin-bottom:8px;padding:9px 11px;${done ? "opacity:.65;" : ""}">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+              <strong style="font-size:12px;">#${idx + 1} ${esc(f.reason)}</strong>
+              ${badge}
+            </div>
+            <div style="font-size:12px;opacity:.78;background:rgba(248,113,113,0.08);border-left:2px solid rgba(248,113,113,0.55);padding:5px 8px;border-radius:4px;margin-bottom:6px;white-space:pre-wrap;">เดิม: ${esc(f.find)}</div>
+            <label style="margin:0 0 3px 0;font-size:11.5px;color:var(--gold);">ข้อความใหม่ (แก้ไขเองได้ก่อนกดยืนยัน):</label>
+            <textarea id="cfix-rep-${idx}" style="min-height:62px;font-size:13px;line-height:1.55;margin-bottom:6px;" ${done ? "disabled" : ""} oninput="continuityFixes[${idx}].replace=this.value">${esc(f.replace)}</textarea>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              ${!done && found ? `<button class="btn sm ghost" onclick="closeModal('modal-continuity');locateContinuityFix(${idx})">🔍 ดูจุดนี้ในเนื้อหา</button>` : ""}
+              ${!done && found ? `<button class="btn sm gold" onclick="applyContinuityFix(${idx})">✅ ยืนยันแทนที่จุดนี้</button>` : ""}
+              ${!done ? `<button class="btn sm ghost" onclick="skipContinuityFix(${idx})">✖ ข้าม</button>` : ""}
+            </div>
+          </div>`;
+        }).join("");
+        box.innerHTML = html;
+      }
+
+      function aiApplyContinuityAdvice() {
+        const editorVal = (document.getElementById("prose-editor")?.value || "").trim();
+        if (!editorVal) {
+          alert("ตอนนี้ยังไม่มีเนื้อหาให้แก้ไขครับ กรุณาเลือกตอนที่มีเนื้อหาแล้วลองกดใหม่อีกครั้ง");
+          return;
+        }
+        const rawInst = (document.getElementById("continuity-ai-fix-inst").value || lastContinuityReport || "").trim();
+        const flatInst = rawInst.replace(/\s+/g, " ").slice(0, 3800);
+        closeModal("modal-continuity");
+        startChapterAI("/api/polish-chapter", { instruction: "[FIX_ONLY] " + flatInst });
+      }
+
+      function formatChapterRanges(nums) {
+        if (!nums.length) return "";
+        const sorted = [...new Set(nums)].sort((a, b) => a - b);
+        const ranges = [];
+        let start = sorted[0], prev = sorted[0];
+        for (let i = 1; i < sorted.length; i++) {
+          if (sorted[i] === prev + 1) {
+            prev = sorted[i];
+          } else {
+            ranges.push(start === prev ? `${start}` : `${start}-${prev}`);
+            start = prev = sorted[i];
+          }
+        }
+        ranges.push(start === prev ? `${start}` : `${start}-${prev}`);
+        return ranges.join(", ");
+      }
+
+      function extractMentionedChapters(text) {
+        const maxCh = (novelMeta?.chapters?.length) || 999;
+        const found = new Set();
+        const re = /ตอน(?:ที่)?\s*(\d+(?:\s*[-–—]\s*\d+)?(?:\s*,\s*\d+(?:\s*[-–—]\s*\d+)?)*)/g;
+        let m;
+        while ((m = re.exec(text || "")) !== null) {
+          m[1].split(",").forEach(part => {
+            const r = part.trim().split(/[-–—]/).map(s => parseInt(s.trim(), 10));
+            if (r.length === 1 && !isNaN(r[0]) && r[0] >= 1 && r[0] <= maxCh) {
+              found.add(r[0]);
+            } else if (r.length === 2 && !isNaN(r[0]) && !isNaN(r[1])) {
+              const lo = Math.max(1, Math.min(r[0], r[1]));
+              const hi = Math.min(maxCh, Math.max(r[0], r[1]));
+              for (let n = lo; n <= hi; n++) found.add(n);
+            }
+          });
+        }
+        return [...found].sort((a, b) => a - b);
+      }
+
+      function populateContinuityBatchRange(reportText) {
+        const hintEl = document.getElementById("continuity-detected-chapters");
+        const inputEl = document.getElementById("continuity-batch-range");
+        if (!hintEl || !inputEl) return;
+        const nums = extractMentionedChapters(reportText);
+        if (nums.length) {
+          const formatted = formatChapterRanges(nums);
+          hintEl.textContent = `พบเลขตอนที่ถูกพูดถึงในรายงาน (${nums.length} ตอน): ${formatted} — แก้ไขช่วงตอนเองได้`;
+          inputEl.value = formatted;
+        } else {
+          hintEl.textContent = "ระบุเลขตอนหรือช่วงตอนที่ต้องการให้ AI ไล่แก้ทีละตอน (เช่น 15-20 หรือ 15, 23, 25-30)";
+          inputEl.value = activeChapter ? String(activeChapter.number) : "";
+        }
+      }
+
+      function parseChapterRangeInput(str, maxCh) {
+        const found = new Set();
+        (str || "").split(/[,;\s]+/).forEach(part => {
+          const p = part.trim();
+          if (!p) return;
+          if (/^\d+$/.test(p)) {
+            const n = parseInt(p, 10);
+            if (n >= 1 && n <= maxCh) found.add(n);
+          } else if (/^\d+[-–—]\d+$/.test(p)) {
+            const [a, b] = p.split(/[-–—]/).map(x => parseInt(x, 10));
+            const lo = Math.max(1, Math.min(a, b));
+            const hi = Math.min(maxCh, Math.max(a, b));
+            for (let n = lo; n <= hi; n++) found.add(n);
+          }
+        });
+        return [...found].sort((a, b) => a - b);
+      }
+
+      function aiApplyContinuityBatchFix() {
+        const maxCh = (novelMeta?.chapters?.length) || 0;
+        if (!maxCh) { alert("ไม่พบรายการตอนในนิยายเรื่องนี้"); return; }
+        const rangeStr = (document.getElementById("continuity-batch-range")?.value || "").trim();
+        const nums = parseChapterRangeInput(rangeStr, maxCh);
+        if (!nums.length) {
+          alert(`กรุณาระบุเลขตอนหรือช่วงตอนให้ถูกต้อง (1–${maxCh}) เช่น 15-20 หรือ 15, 23, 25-30`);
+          return;
+        }
+        const preview = formatChapterRanges(nums);
+        if (!confirm(`ต้องการให้ AI ไล่แก้ไข ${nums.length} ตอน (ตอนที่ ${preview}) ตามคำแนะนำหรือไม่?\n\nระบบจะเก็บ Snapshot สำรองไว้ก่อนแก้ และแจ้งสรุปตอนที่แก้สำเร็จ/ไม่สำเร็จให้ท้ายงาน`)) {
+          return;
+        }
+        const rawInst = (document.getElementById("continuity-ai-fix-inst").value || lastContinuityReport || "").trim();
+        closeModal("modal-continuity");
+        startChapterAI("/api/fix-batch", {
+          chapter_numbers: nums,
+          instruction: rawInst,
+        });
+      }
+
+      function locateContinuityFix(idx) {
+        const f = continuityFixes[idx];
+        if (!f) return;
+        const ed = document.getElementById("prose-editor");
+        const pos = ed.value.indexOf(f.find);
+        if (pos === -1) { toast("ไม่พบข้อความเดิมในเนื้อหาแล้ว", true); return; }
+        ed.focus();
+        ed.setSelectionRange(pos, pos + f.find.length);
+        const ratio = pos / Math.max(1, ed.value.length);
+        ed.scrollTop = Math.max(0, ed.scrollHeight * ratio - ed.clientHeight * 0.35);
+      }
+
+      function applyContinuityFix(idx) {
+        const f = continuityFixes[idx];
+        if (!f || f.status === "applied") return;
+        const ed = document.getElementById("prose-editor");
+        const pos = ed.value.indexOf(f.find);
+        if (pos === -1) { toast("ไม่พบข้อความเดิมในเนื้อหา (อาจถูกแก้ไขไปแล้ว)", true); return; }
+        const repEl = document.getElementById(`cfix-rep-${idx}`);
+        const replacement = repEl ? repEl.value : f.replace;
+        ed.value = ed.value.slice(0, pos) + replacement + ed.value.slice(pos + f.find.length);
+        f.replace = replacement;
+        f.status = "applied";
+        onProseInput();
+        renderContinuityFixes();
+        saveContinuitySession();
+        toast(`แทนที่จุดที่ #${idx + 1} เรียบร้อย (Auto-Save แล้ว)`);
+      }
+
+      function skipContinuityFix(idx) {
+        if (!continuityFixes[idx]) return;
+        continuityFixes[idx].status = "skipped";
+        renderContinuityFixes();
+        saveContinuitySession();
+      }
+
+      function applyAllContinuityFixes() {
+        const ed = document.getElementById("prose-editor");
+        let count = 0;
+        continuityFixes.forEach((f, idx) => {
+          if (f.status !== "pending") return;
+          const pos = ed.value.indexOf(f.find);
+          if (pos === -1) return;
+          const repEl = document.getElementById(`cfix-rep-${idx}`);
+          const replacement = repEl ? repEl.value : f.replace;
+          ed.value = ed.value.slice(0, pos) + replacement + ed.value.slice(pos + f.find.length);
+          f.replace = replacement;
+          f.status = "applied";
+          count++;
+        });
+        if (count > 0) {
+          onProseInput();
+          renderContinuityFixes();
+          saveContinuitySession();
+          toast(`แทนที่เรียบร้อยทั้งหมด ${count} จุด (Auto-Save แล้ว)`);
+        } else {
+          toast("ไม่มีจุดที่ตรงกับเนื้อหาให้แทนที่", true);
+        }
       }
 
       async function pollJob() {

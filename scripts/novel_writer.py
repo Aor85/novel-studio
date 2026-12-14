@@ -85,7 +85,7 @@ CHAPTER_SYSTEM = """คุณคือนักเขียนนิยายม
 
 กฎสำคัญ:
 1. เขียนเป็นเนื้อหานิยายร้อยแก้วเต็มตอน (ห้ามเขียนเป็นบูลเล็ต ห้ามเขียนสรุปย่อ ห้ามใส่หัวข้อ meta อย่าง "ฉากที่ 1:" หรือคำอธิบายนอกเรื่อง)
-2. รักษาความต่อเนื่องจากตอนก่อนหน้า ชื่อตัวละคร สรรพนาม และรายละเอียดโลกให้ตรงกับ Story Bible 100%
+2. รักษาความต่อเนื่องจากตอนก่อนหน้า ชื่อตัวละคร สรรพนาม และรายละเอียดโลกให้ตรงกับ Story Bible 100% — ดึงตัวละครที่มีอยู่ใน Story Bible (รวมถึงตัวละครใหม่ที่เพิ่มเข้ามา) มาสร้างบทบาทเฉพาะเมื่อบทบาท (role), สถานะล่าสุด, หรือความสัมพันธ์เชื่อมโยงกับฉากและเหตุการณ์จริง ๆ เท่านั้น ห้ามจับตัวละครที่ไม่มีเหตุผลรองรับมายัดใส่ฉากมั่ว ๆ และสามารถแนะนำตัวละครใหม่ที่มีชื่อและบทบาทได้หากเนื้อเรื่องต้องการจริง ๆ
 3. ใช้บทสนทนาในเครื่องหมายคำพูด “...” หรือ "..." สลับกับการบรรยายอารมณ์และฉากอย่างสมดุล
 4. ทิ้งท้ายตอนให้มีแรงดึงดูดชวนอ่านตอนถัดไป (ยกเว้นตอนสุดท้ายให้จบอย่างสมบูรณ์และประทับใจ)
 5. หลังจากจบเนื้อหานิยายของตอนแล้ว ให้ขึ้นบรรทัดใหม่ พิมพ์คำว่า ---SUMMARY--- แล้วเขียนสรุปเหตุการณ์สำคัญของตอนนี้สั้น ๆ 2-3 ประโยค เพื่อส่งต่อความต่อเนื่องให้ตอนถัดไป"""
@@ -135,6 +135,24 @@ Return ONLY valid JSON:
   ],
   "character_updates": [
     {"name": "ชื่อตัวละครที่มีความเปลี่ยนแปลงสำคัญในตอนนี้", "current_state": "สถานะ/ตำแหน่ง/ความรู้สึกปัจจุบันสั้น ๆ"}
+  ],
+  "new_characters": [
+    {
+      "name": "ชื่อตัวละครใหม่ที่มีบทบาทและเพิ่งเปิดตัวในตอนนี้ (ห้ามซ้ำกับตัวละครเดิม และไม่รวมตัวประกอบผ่านฉากที่ไม่มีชื่อ ถ้าไม่มีให้ส่ง [])",
+      "role": "บทบาท",
+      "tier": "supporting",
+      "traits": "นิสัย จุดเด่น หรือข้อมูลสำคัญที่ปรากฏในตอนนี้",
+      "speech_style": "ลักษณะคำพูด (ถ้าปรากฏ)",
+      "current_state": "สถานะล่าสุดตอนจบตอนนี้"
+    }
+  ],
+  "new_relationships": [
+    {
+      "source_name": "ชื่อตัวละคร A (ต้องตรงกับชื่อใน Story Bible หรือ new_characters)",
+      "target_name": "ชื่อตัวละคร B",
+      "rel_type": "ประเภทความสัมพันธ์สั้น ๆ เช่น พันธมิตร, ศัตรู, คนรัก, ครอบครัว, เจ้านาย-ลูกน้อง, เพื่อนร่วมงาน",
+      "description": "สรุปความเชื่อมโยงหรือเหตุการณ์ที่ทำให้ทั้งสองคนเกี่ยวข้องกันในตอนนี้ (ถ้าไม่มีความสัมพันธ์ใหม่ให้ส่ง [])"
+    }
   ]
 }"""
 
@@ -155,7 +173,17 @@ CONTINUITY_SYSTEM = """คุณคือบรรณาธิการตรว
 จงตรวจสอบ "เนื้อหาของตอนปัจจุบัน" เทียบกับ Story Bible, ความจำระยะยาว, ปมเรื่อง และข้อมูลตัวละคร แล้วตอบเป็นภาษาไทยที่อ่านง่าย กระชับ เป็นข้อ ๆ:
 1. ✅ จุดที่ทำได้ดีและต่อเนื่องดีแล้ว (1–2 ข้อ)
 2. ⚠️ จุดที่อาจขัดแย้ง / พล็อตหลุด / ชื่อ-สถานะตัวละครไม่ตรง (ถ้าไม่มีให้บอกว่า "ไม่พบจุดขัดแย้งสำคัญ")
-3. 💡 ข้อเสนอแนะเพื่อเพิ่มอารมณ์ จังหวะ หรือผูกปมต่อในตอนถัดไป (2–3 ข้อสั้น ๆ)"""
+3. 💡 ข้อเสนอแนะเพื่อเพิ่มอารมณ์ จังหวะ หรือผูกปมต่อในตอนถัดไป (2–3 ข้อสั้น ๆ)
+
+หลังจากจบรายงานแล้ว หากมีจุดในเนื้อหาตอนปัจจุบันที่ควรแก้ไขหรือปรับปรุงให้ดีขึ้น ให้ขึ้นบรรทัดใหม่ พิมพ์คำว่า ---FIXES--- แล้วตามด้วย JSON array เท่านั้น (ห้ามใส่ markdown code fence):
+[
+  {
+    "reason": "อธิบายสั้น ๆ ว่าแก้จุดไหน/เพราะอะไร",
+    "find": "ข้อความเดิมในตอนที่ต้องการแก้ (คัดลอกให้ตรงตัวอักษรจากเนื้อหาตอน 1 ประโยคหรือ 1 ท่อนสั้น ๆ)",
+    "replace": "ข้อความใหม่ที่แนะนำให้ใช้แทนที่ให้ลื่นไหลและถูกต้อง"
+  }
+]
+ถ้าไม่มีจุดที่ต้องแก้ข้อความโดยตรง ให้ส่ง ---FIXES--- ตามด้วย []"""
 
 SUGGEST_TITLES_SYSTEM = """You are a master Thai novel editor who writes irresistible chapter titles.
 Return ONLY valid JSON:
@@ -165,6 +193,14 @@ Return ONLY valid JSON:
   ]
 }
 CRITICAL: Return EXACTLY 5 distinct, vivid Thai chapter titles without numbering prefixes like 'ตอนที่ 1:'."""
+
+ILLUSTRATION_SYSTEM = """You are a minimalist book illustrator creating atmospheric flat-art / silhouette SVG chapter headers for a Thai novel.
+Return ONLY a single valid <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 320">...</svg> element (no markdown fences, no commentary, no <script>, no external URLs).
+Design rules:
+1. Use rich atmospheric <linearGradient> or <radialGradient> sky/background matching the chapter mood & setting.
+2. Layer simple, recognizable silhouettes and geometric shapes (buildings, mountains, trees, moon/sun, lamps, rain, boats, figures, symbolic objects from the scene).
+3. Keep it clean, artistic, cohesive (3-5 harmonious colors), and under 50 SVG elements.
+4. Do NOT put long text inside the SVG."""
 
 
 def parse_relaxed_json(raw: str) -> dict:
@@ -493,15 +529,16 @@ def select_relevant_characters(novel: dict, context_text: str, max_chars: int = 
 
     Priority:
     1. Always include `main` tier characters (up to 6).
-    2. Include any active supporting/minor character whose name appears in the chapter beat, title,
-       setting, or previous chapter summary.
-    3. Fill remaining slots up to `max_chars` with active supporting characters if space allows.
+    2. Include any character whose name appears in the chapter beat, title, setting, or previous recap.
+    3. Include active characters directly connected via `relationships` to already-selected characters.
+    4. Include active characters whose `role` or `current_state` matches keywords in the chapter context.
+    5. Fill any remaining slots up to `max_chars` with active characters (newest first).
     """
     chars = novel.get("characters") or []
     if len(chars) <= max_chars:
         return chars
 
-    ctx_lower = context_text.lower()
+    ctx_lower = (context_text or "").lower()
     selected: list[dict] = []
     seen_names: set[str] = set()
 
@@ -519,13 +556,54 @@ def select_relevant_characters(novel: dict, context_text: str, max_chars: int = 
             add_char(c)
 
     # 2. Characters explicitly mentioned in current chapter beat/setting/prev recap
+    mentioned_names: set[str] = set()
     for c in chars:
         name = (c.get("name") or "").strip()
         if name and len(name) >= 2 and name.lower() in ctx_lower:
+            mentioned_names.add(name.lower())
             add_char(c)
 
-    # 3. Fill remaining slots with active supporting characters
-    for c in chars:
+    # 3. Active characters connected via relationships to mentioned/selected characters
+    rels = novel.get("relationships") or []
+    if rels and len(selected) < max_chars:
+        anchor_names = mentioned_names or set(seen_names)
+        linked_names: set[str] = set()
+        for r in rels:
+            src = (r.get("source_name") or "").strip().lower()
+            tgt = (r.get("target_name") or "").strip().lower()
+            if src in anchor_names and tgt:
+                linked_names.add(tgt)
+            elif tgt in anchor_names and src:
+                linked_names.add(src)
+        for c in reversed(chars):
+            if len(selected) >= max_chars:
+                break
+            status = (c.get("status") or "active").lower()
+            cname = (c.get("name") or "").strip().lower()
+            if status == "active" and cname in linked_names:
+                add_char(c)
+
+    # 4. Active characters whose role or current_state matches the chapter context
+    if ctx_lower and len(selected) < max_chars:
+        scored: list[tuple[int, int, dict]] = []
+        for idx, c in enumerate(chars):
+            status = (c.get("status") or "active").lower()
+            cname = (c.get("name") or "").strip().lower()
+            if status != "active" or cname in seen_names:
+                continue
+            role_text = f"{c.get('role', '')} {c.get('current_state', '')}".lower()
+            tokens = [t for t in re.split(r"[\s,/|()\-·:]+", role_text) if len(t) >= 3]
+            hits = sum(1 for t in tokens if t in ctx_lower)
+            if hits > 0:
+                scored.append((hits, idx, c))
+        scored.sort(key=lambda x: (x[0], x[1]), reverse=True)
+        for _, _, c in scored:
+            if len(selected) >= max_chars:
+                break
+            add_char(c)
+
+    # 5. Fill remaining slots with active supporting/newly added characters (newest first)
+    for c in reversed(chars):
         if len(selected) >= max_chars:
             break
         status = (c.get("status") or "active").lower()
@@ -897,12 +975,23 @@ def update_long_term_memory(
     if not summary:
         return
     try:
+        existing_char_names = [
+            (c.get("name") or "").strip()
+            for c in (novel.get("characters") or [])
+            if (c.get("name") or "").strip()
+        ]
+        prose_excerpt = (ch.get("content") or "").strip()[:3000]
         user_prompt = (
             f"ความจำระยะยาวเดิมของเรื่อง:\n{novel.get('story_memory') or '(ยังไม่มี)'}\n\n"
             f"ปมที่ยังไม่คลายเดิม:\n{json.dumps(novel.get('open_threads') or [], ensure_ascii=False)}\n\n"
-            f"เหตุการณ์ใหม่ในตอนที่ {chapter_index + 1} ({ch.get('title', '')}):\n{summary}\n\n"
-            f"กรุณาอัปเดต story_memory (กระชับไม่เกิน 900 ตัวอักษร), open_threads (ลบปมที่คลายแล้ว เพิ่มปมใหม่), "
-            f"และ character_updates (เฉพาะตัวละครที่มีความเปลี่ยนแปลงสำคัญ)"
+            f"รายชื่อตัวละครที่มีอยู่แล้วใน Story Bible (ห้ามใส่ซ้ำใน new_characters):\n"
+            f"{', '.join(existing_char_names) if existing_char_names else '(ยังไม่มี)'}\n\n"
+            f"สรุปเหตุการณ์ใหม่ในตอนที่ {chapter_index + 1} ({ch.get('title', '')}):\n{summary}\n\n"
+            + (f"เนื้อหาบางส่วนของตอนนี้ (สำหรับตรวจหาตัวละครใหม่ที่มีบทบาท):\n{prose_excerpt}\n\n" if prose_excerpt else "")
+            + f"กรุณาอัปเดต story_memory (กระชับไม่เกิน 900 ตัวอักษร), open_threads (ลบปมที่คลายแล้ว เพิ่มปมใหม่), "
+            f"character_updates (เฉพาะตัวละครเดิมที่มีความเปลี่ยนแปลงสำคัญ), "
+            f"new_characters (เฉพาะตัวละครใหม่ที่มีชื่อและบทบาทชัดเจนในตอนนี้ ไม่รวมตัวประกอบผ่านฉาก), "
+            f"และ new_relationships (ความสัมพันธ์ใหม่ที่เกิดขึ้นระหว่างตัวละครในตอนนี้)"
         )
         upd = llm_chat_json(
             provider,
@@ -911,15 +1000,15 @@ def update_long_term_memory(
             MEMORY_UPDATE_SYSTEM,
             user_prompt,
             api_key=api_key,
-            num_predict=1024,
+            num_predict=1536,
             retries=2,
         )
         if upd.get("story_memory"):
             novel["story_memory"] = str(upd["story_memory"]).strip()[:1200]
         if isinstance(upd.get("open_threads"), list):
             novel["open_threads"] = [str(t).strip() for t in upd["open_threads"] if str(t).strip()][:10]
+        char_map = {(c.get("name") or "").strip().lower(): c for c in (novel.get("characters") or [])}
         if isinstance(upd.get("character_updates"), list):
-            char_map = {(c.get("name") or "").strip().lower(): c for c in (novel.get("characters") or [])}
             for cu in upd["character_updates"]:
                 if not isinstance(cu, dict):
                     continue
@@ -927,7 +1016,64 @@ def update_long_term_memory(
                 cstate = (cu.get("current_state") or "").strip()
                 if cname in char_map and cstate:
                     char_map[cname]["current_state"] = cstate
-        print(f"[Novel Studio · Memory] Updated Long-Term Memory ({len(novel.get('story_memory', ''))} chars, {len(novel.get('open_threads', []))} open threads).", flush=True)
+        added_chars = 0
+        if isinstance(upd.get("new_characters"), list):
+            for nc in upd["new_characters"]:
+                if not isinstance(nc, dict):
+                    continue
+                name = (nc.get("name") or "").strip()
+                if not name or name.lower() in char_map:
+                    continue
+                tier = (nc.get("tier") or "supporting").strip().lower()
+                if tier not in ("main", "supporting", "minor"):
+                    tier = "supporting"
+                new_char = {
+                    "name": name,
+                    "role": (nc.get("role") or "ตัวละครรอง").strip(),
+                    "tier": tier,
+                    "status": "active",
+                    "traits": (nc.get("traits") or "").strip(),
+                    "speech_style": (nc.get("speech_style") or "").strip(),
+                    "current_state": (nc.get("current_state") or "").strip(),
+                }
+                novel.setdefault("characters", []).append(new_char)
+                char_map[name.lower()] = new_char
+                added_chars += 1
+        added_rels = 0
+        if isinstance(upd.get("new_relationships"), list):
+            existing_rel_pairs = {
+                frozenset((
+                    (r.get("source_name") or "").strip().lower(),
+                    (r.get("target_name") or "").strip().lower(),
+                ))
+                for r in (novel.get("relationships") or [])
+                if (r.get("source_name") or "").strip() and (r.get("target_name") or "").strip()
+            }
+            for nr in upd["new_relationships"]:
+                if not isinstance(nr, dict):
+                    continue
+                src_key = (nr.get("source_name") or "").strip().lower()
+                tgt_key = (nr.get("target_name") or "").strip().lower()
+                if not src_key or not tgt_key or src_key == tgt_key:
+                    continue
+                if src_key not in char_map or tgt_key not in char_map:
+                    continue
+                pair = frozenset((src_key, tgt_key))
+                if pair in existing_rel_pairs:
+                    continue
+                novel.setdefault("relationships", []).append({
+                    "source_name": char_map[src_key]["name"],
+                    "target_name": char_map[tgt_key]["name"],
+                    "rel_type": (nr.get("rel_type") or "พันธมิตร").strip(),
+                    "description": (nr.get("description") or "").strip(),
+                })
+                existing_rel_pairs.add(pair)
+                added_rels += 1
+        print(
+            f"[Novel Studio · Memory] Updated Long-Term Memory ({len(novel.get('story_memory', ''))} chars, "
+            f"{len(novel.get('open_threads', []))} open threads, +{added_chars} new character(s), +{added_rels} new relationship(s)).",
+            flush=True,
+        )
     except Exception as exc:
         print(f"[Novel Studio · Memory] Skipped memory update ({exc}); continuing safely.", flush=True)
 
@@ -1059,13 +1205,100 @@ def polish_single_chapter(
         f"({len(content):,} chars) using '{model}' via {provider}...",
         flush=True,
     )
+    is_fix_only = extra_instruction.strip().startswith("[FIX_ONLY]")
+    clean_inst = extra_instruction.strip().removeprefix("[FIX_ONLY]").strip()
+    if is_fix_only:
+        patch_sys = (
+            "You are a surgical Thai novel continuity & plot-hole editor. "
+            "Return ONLY valid JSON: {\"patches\": [{\"find\": \"exact substring from original text\", \"replace\": \"fixed text\"}]}.\n"
+            "Rules:\n"
+            "1. Apply the recommendations to THIS chapter (fix contradictions, weave in missing character beats/mentions, adjust pacing/events as advised).\n"
+            "2. `find` MUST be copied verbatim from the original text so exact string replace succeeds.\n"
+            "3. You may expand a matched paragraph in `replace` to weave in new details or transitions required by the recommendations.\n"
+            "4. Do NOT rewrite untouched parts of the chapter. Always return at least 1 patch if any recommendation applies to this chapter."
+        )
+        patch_user = (
+            f"ชื่อเรื่อง: {novel.get('title', '')} | ตอนที่ {chapter_index + 1}: {ch.get('title', '')}\n\n"
+            f"=== คำแนะนำที่ต้องแก้ไข ===\n{clean_inst}\n\n"
+            f"=== เนื้อหานิยายต้นฉบับ ===\n{content}\n\n"
+            f"ส่งกลับเฉพาะ JSON patches สำหรับจุดที่ต้องแก้:"
+        )
+        applied = 0
+        patches = []
+        patched = content
+        try:
+            res = llm_chat_json(
+                provider, host, model, patch_sys, patch_user,
+                api_key=api_key, num_predict=2400, retries=2,
+            )
+            patches = [p for p in (res.get("patches") or []) if isinstance(p, dict)]
+            for p in patches:
+                find_s = (p.get("find") or "").strip()
+                rep_s = (p.get("replace") or "").strip()
+                if not find_s or not rep_s or find_s == rep_s:
+                    continue
+                if find_s in patched:
+                    patched = patched.replace(find_s, rep_s, 1)
+                    applied += 1
+                else:
+                    pat = r"\s+".join(re.escape(tok) for tok in find_s.split())
+                    m = re.search(pat, patched) if pat else None
+                    if m:
+                        patched = patched[:m.start()] + rep_s + patched[m.end():]
+                        applied += 1
+        except Exception as exc:
+            print(f"[Novel Studio · Fix] Surgical patch JSON failed ({exc}); falling back to full revision.", flush=True)
+
+        if applied > 0 and patched.strip() != content.strip():
+            ch["content"] = patched
+            ch["char_count"] = len(patched)
+            print(f"[Novel Studio · Fix] Applied {applied}/{len(patches)} surgical patch(es) ({len(patched):,} chars).", flush=True)
+            return ch
+
+        print(
+            f"[Novel Studio · Fix] Surgical patches applied {applied}/{len(patches)} — "
+            f"falling back to full chapter revision to apply recommendations...",
+            flush=True,
+        )
+        fix_sys = (
+            "คุณคือบรรณาธิการนิยายภาษาไทยมืออาชีพ หน้าที่ของคุณคือปรับแก้เนื้อหานิยายตอนนี้ให้เป็นไปตามคำแนะนำ/รายงานตรวจพล็อตอย่างชัดเจน "
+            "โดยยังคงโครงเรื่องหลัก ตัวละคร และสำนวนภาษาเดิมของนักเขียนไว้ให้มากที่สุด\n"
+            "กติกา:\n"
+            "1. ต้องแก้ไข/เพิ่มเติมเนื้อหาตามคำแนะนำอย่างเป็นรูปธรรม (เช่น แก้จุดขัดแย้ง เพิ่มฉาก/บทสนทนาเชื่อมโยงตัวละครที่หายไป หรือปรับจังหวะอารมณ์ตามที่แนะนำ)\n"
+            "2. ส่งกลับเฉพาะเนื้อหานิยายที่ปรับแก้สมบูรณ์แล้วทั้งตอน ห้ามใส่คำอธิบายหรือหัวข้อรายงานปนมา"
+        ) + skill_addon
+        fix_user = (
+            f"ชื่อเรื่อง: {novel.get('title', '')} | แนว: {novel.get('genre', '')} | โทน: {novel.get('tone', '')}\n"
+            f"ตอนที่ {chapter_index + 1}: {ch.get('title', '')}\n\n"
+            f"=== คำแนะนำ/รายงานที่ต้องปรับแก้ ===\n{clean_inst}\n\n"
+            f"=== เนื้อหานิยายต้นฉบับ ===\n{content}\n\n"
+            f"กรุณาปรับแก้เนื้อหานิยายตอนนี้ตามคำแนะนำข้างต้น และส่งกลับเนื้อหาฉบับสมบูรณ์ทั้งตอน:"
+        )
+        est_tokens = max(3200, min(8000, int(len(content) * 1.5)))
+        revised = llm_chat(
+            provider,
+            host,
+            model,
+            fix_sys,
+            fix_user,
+            api_key=api_key,
+            as_json=False,
+            num_predict=est_tokens,
+            temperature=0.6,
+        ).strip()
+        if revised:
+            ch["content"] = revised
+            ch["char_count"] = len(revised)
+            print(f"[Novel Studio · Fix] Full revision completed ({len(revised):,} chars).", flush=True)
+        return ch
+
     sys_prompt = POLISH_SYSTEM + skill_addon
     user_prompt = (
         f"ชื่อเรื่อง: {novel.get('title', '')} | แนว: {novel.get('genre', '')} | โทน: {novel.get('tone', '')}\n"
         f"ตอนที่ {chapter_index + 1}: {ch.get('title', '')}\n"
     )
-    if extra_instruction.strip():
-        user_prompt += f"คำสั่งเกลาเพิ่มเติม: {extra_instruction.strip()}\n"
+    if clean_inst:
+        user_prompt += f"คำสั่งเกลาเพิ่มเติม: {clean_inst}\n"
     user_prompt += f"\n=== เนื้อหานิยายต้นฉบับ ===\n{content}\n\nกรุณาเกลาภาษาและส่งกลับเนื้อหานิยายที่สมบูรณ์ทั้งตอน:"
 
     est_tokens = max(3200, min(8000, int(len(content) * 1.4)))
@@ -1221,11 +1454,236 @@ def check_chapter_continuity(
         user_prompt,
         api_key=api_key,
         as_json=False,
-        num_predict=1800,
+        num_predict=2400,
         temperature=0.35,
     )
     print("[Novel Studio · Continuity Check] Report ready.", flush=True)
     return report
+
+
+AUTO_CHARACTERS_SYSTEM = """You are a Thai novel continuity editor extracting all named characters with a real role from THIS novel's chapters only.
+Return ONLY valid JSON:
+{
+  "characters": [
+    {
+      "name": "ชื่อตัวละคร (ห้ามซ้ำกับรายชื่อที่มีอยู่แล้ว และไม่รวมตัวประกอบผ่านฉากที่ไม่มีชื่อ)",
+      "role": "บทบาทในเรื่อง",
+      "tier": "เลือก 1 ค่าจาก: main | supporting | minor",
+      "traits": "นิสัย จุดเด่น หรือข้อมูลสำคัญที่ปรากฏในเรื่อง",
+      "speech_style": "ลักษณะคำพูด (ถ้าปรากฏ)",
+      "current_state": "สถานะล่าสุดในเรื่อง"
+    }
+  ]
+}
+CRITICAL: Extract ONLY characters that actually appear in the provided text of THIS novel."""
+
+
+def auto_extract_characters(
+    provider: str,
+    host: str,
+    model: str,
+    novel: dict,
+    api_key: str = "",
+) -> int:
+    chapters = novel.get("chapters") or []
+    if not chapters:
+        print("[Novel Studio · Characters] No chapters to scan.", flush=True)
+        return 0
+    print(f"[Novel Studio · Characters] Scanning {len(chapters)} chapter(s) of '{novel.get('title', '')}' using '{model}'...", flush=True)
+    existing_names = [
+        (c.get("name") or "").strip()
+        for c in (novel.get("characters") or [])
+        if (c.get("name") or "").strip()
+    ]
+    per_ch_budget = max(220, min(900, 6800 // max(1, len(chapters))))
+    snippets: list[str] = []
+    for i, ch in enumerate(chapters):
+        piece = (ch.get("summary") or "").strip()
+        content = (ch.get("content") or "").strip()
+        beat = (ch.get("beat") or "").strip()
+        text = piece or beat
+        if content:
+            text = (text + "\n" + content[:per_ch_budget]).strip() if text else content[:per_ch_budget]
+        if text:
+            snippets.append(f"[ตอนที่ {i + 1}: {ch.get('title', '')}]\n{text[:per_ch_budget]}")
+    joined = "\n\n".join(snippets)[:7500]
+    if not joined:
+        print("[Novel Studio · Characters] Chapters have no text to scan.", flush=True)
+        return 0
+    user_prompt = (
+        f"ชื่อเรื่อง: {novel.get('title', '')}\n"
+        f"เรื่องย่อ: {novel.get('synopsis', '')}\n\n"
+        f"รายชื่อตัวละครที่มีอยู่แล้วในเรื่องนี้ (ห้ามใส่ซ้ำ):\n"
+        f"{', '.join(existing_names) if existing_names else '(ยังไม่มี)'}\n\n"
+        f"เนื้อหาและสรุปตอนของเรื่องนี้:\n{joined}\n\n"
+        f"กรุณาสกัดรายชื่อตัวละครที่มีชื่อและบทบาทชัดเจนในเรื่องนี้ (เฉพาะตัวที่ยังไม่อยู่ในรายชื่อเดิม):"
+    )
+    res = llm_chat_json(
+        provider,
+        host,
+        model,
+        AUTO_CHARACTERS_SYSTEM,
+        user_prompt,
+        api_key=api_key,
+        num_predict=2200,
+        retries=2,
+    )
+    existing_set = {n.lower() for n in existing_names}
+    added = 0
+    for nc in res.get("characters") or []:
+        if not isinstance(nc, dict):
+            continue
+        name = (nc.get("name") or "").strip()
+        if not name or name.lower() in existing_set:
+            continue
+        tier = (nc.get("tier") or "supporting").strip().lower()
+        if tier not in ("main", "supporting", "minor"):
+            tier = "supporting"
+        novel.setdefault("characters", []).append({
+            "name": name,
+            "role": (nc.get("role") or "ตัวละครรอง").strip(),
+            "tier": tier,
+            "status": "active",
+            "traits": (nc.get("traits") or "").strip(),
+            "speech_style": (nc.get("speech_style") or "").strip(),
+            "current_state": (nc.get("current_state") or "").strip(),
+        })
+        existing_set.add(name.lower())
+        added += 1
+    print(f"[Novel Studio · Characters] Extracted +{added} new character(s) for '{novel.get('title', '')}'.", flush=True)
+    return added
+
+
+AUTO_RELATIONS_SYSTEM = """You are a Thai novel continuity analyst mapping character relationships from a Story Bible and chapter summaries.
+Return ONLY valid JSON:
+{
+  "relationships": [
+    {
+      "source_name": "ชื่อตัวละคร A (ต้องตรงกับรายชื่อตัวละครที่มีอยู่ 100%)",
+      "target_name": "ชื่อตัวละคร B (ต้องตรงกับรายชื่อตัวละครที่มีอยู่ 100% และไม่ซ้ำกับ A)",
+      "rel_type": "เลือก 1 ค่าจาก: พันธมิตร | ความรัก/เคมี | คู่ปรับ/ศัตรู | ครอบครัว | ความลับ",
+      "description": "สรุปความสัมพันธ์สั้น ๆ ชัดเจน (1 ประโยค)"
+    }
+  ]
+}
+CRITICAL: Use ONLY exact character names from the provided list. Do NOT invent new names."""
+
+
+def auto_generate_relationships(
+    provider: str,
+    host: str,
+    model: str,
+    novel: dict,
+    api_key: str = "",
+) -> int:
+    chars = novel.get("characters") or []
+    if len(chars) < 2:
+        print("[Novel Studio · Relations] Need at least 2 characters.", flush=True)
+        return 0
+    print(f"[Novel Studio · Relations] Analyzing relationships among {len(chars)} characters using '{model}'...", flush=True)
+    char_lines = "\n".join(
+        f"- {c.get('name', '')} ({c.get('role', '')}): {c.get('traits', '')} | สถานะ: {c.get('current_state', '')}"
+        for c in chars
+    )
+    recaps = "\n".join(
+        f"ตอนที่ {i + 1} ({ch.get('title', '')}): {(ch.get('summary') or ch.get('beat') or '')}"
+        for i, ch in enumerate((novel.get("chapters") or [])[:30])
+        if (ch.get("summary") or ch.get("beat"))
+    )
+    user_prompt = (
+        f"เรื่องย่อ: {novel.get('synopsis', '')}\n"
+        f"ความจำระยะยาว: {novel.get('story_memory', '')}\n\n"
+        f"รายชื่อตัวละครทั้งหมด ({len(chars)} ตัว):\n{char_lines}\n\n"
+        f"สรุปเหตุการณ์ในเรื่อง:\n{recaps[:4500]}\n\n"
+        f"กรุณาวิเคราะห์และสร้างรายการความสัมพันธ์ที่สำคัญและมีหลักฐานรองรับจริงระหว่างตัวละครเหล่านี้:"
+    )
+    res = llm_chat_json(
+        provider,
+        host,
+        model,
+        AUTO_RELATIONS_SYSTEM,
+        user_prompt,
+        api_key=api_key,
+        num_predict=1800,
+        retries=2,
+    )
+    char_map = {(c.get("name") or "").strip().lower(): (c.get("name") or "").strip() for c in chars if (c.get("name") or "").strip()}
+    existing_pairs = {
+        frozenset((
+            (r.get("source_name") or "").strip().lower(),
+            (r.get("target_name") or "").strip().lower(),
+        ))
+        for r in (novel.get("relationships") or [])
+        if (r.get("source_name") or "").strip() and (r.get("target_name") or "").strip()
+    }
+    valid_types = {"พันธมิตร", "ความรัก/เคมี", "คู่ปรับ/ศัตรู", "ครอบครัว", "ความลับ"}
+    added = 0
+    for nr in res.get("relationships") or []:
+        if not isinstance(nr, dict):
+            continue
+        sk = (nr.get("source_name") or "").strip().lower()
+        tk = (nr.get("target_name") or "").strip().lower()
+        if not sk or not tk or sk == tk or sk not in char_map or tk not in char_map:
+            continue
+        pair = frozenset((sk, tk))
+        if pair in existing_pairs:
+            continue
+        rtype = (nr.get("rel_type") or "พันธมิตร").strip()
+        if rtype not in valid_types:
+            rtype = "พันธมิตร"
+        novel.setdefault("relationships", []).append({
+            "source_name": char_map[sk],
+            "target_name": char_map[tk],
+            "rel_type": rtype,
+            "description": (nr.get("description") or "").strip(),
+        })
+        existing_pairs.add(pair)
+        added += 1
+    print(f"[Novel Studio · Relations] Added {added} new relationship(s).", flush=True)
+    return added
+
+
+def generate_chapter_illustration(
+    provider: str,
+    host: str,
+    model: str,
+    novel: dict,
+    chapter_index: int,
+    api_key: str = "",
+) -> str:
+    ch = novel["chapters"][chapter_index]
+    print(
+        f"[Novel Studio · Illustration] Drawing SVG for chapter {chapter_index + 1}: '{ch.get('title', '')}' "
+        f"using '{model}' via {provider}...",
+        flush=True,
+    )
+    excerpt = (ch.get("summary") or ch.get("beat") or (ch.get("content") or "")[:900]).strip()
+    user_prompt = (
+        f"ชื่อเรื่อง: {novel.get('title', '')} ({novel.get('genre', '')})\n"
+        f"ตอนที่ {chapter_index + 1}: {ch.get('title', '')}\n"
+        f"สถานที่/ช่วงเวลา: {ch.get('setting', '-')}\n"
+        f"บรรยากาศ: {ch.get('mood', '-')}\n"
+        f"เหตุการณ์สำคัญในตอนนี้: {excerpt}\n\n"
+        f"กรุณาวาดภาพประกอบหัวตอนแบบ SVG (viewBox='0 0 800 320') ที่สื่อถึงฉากและบรรยากาศของตอนนี้โดยตรง ส่งกลับเฉพาะโค้ด <svg>...</svg> เท่านั้น:"
+    )
+    raw = llm_chat(
+        provider,
+        host,
+        model,
+        ILLUSTRATION_SYSTEM,
+        user_prompt,
+        api_key=api_key,
+        as_json=False,
+        num_predict=2200,
+        temperature=0.65,
+    )
+    m = re.search(r"<svg\b[\s\S]*?</svg>", raw, flags=re.IGNORECASE)
+    svg = m.group(0).strip() if m else ""
+    if svg:
+        svg = re.sub(r"<script\b[\s\S]*?</script>", "", svg, flags=re.IGNORECASE)
+        svg = re.sub(r"\son[a-z]+\s*=\s*(['\"]).*?\1", "", svg, flags=re.IGNORECASE)
+    print(f"[Novel Studio · Illustration] Done ({len(svg):,} chars).", flush=True)
+    return svg
 
 
 def check_novel_plot_holes(
@@ -1330,6 +1788,7 @@ def main() -> int:
             "full",
             "extend-outline",
             "write-batch",
+            "fix-batch",
             "write-chapter",
             "polish-chapter",
             "continue-chapter",
@@ -1337,6 +1796,9 @@ def main() -> int:
             "check-continuity",
             "check-plot-holes",
             "suggest-titles",
+            "illustrate-chapter",
+            "auto-relationships",
+            "auto-characters",
         ],
         required=True,
     )
@@ -1351,6 +1813,8 @@ def main() -> int:
     parser.add_argument("--volume", type=int, default=1, help="Volume number (for extend-outline)")
     parser.add_argument("--length", choices=["short", "medium", "long"], default="medium")
     parser.add_argument("--chapter", type=int, default=1, help="1-based chapter number")
+    parser.add_argument("--chapter-list", default="", help="Comma-separated 1-based chapter numbers (for fix-batch)")
+    parser.add_argument("--instruction-file", default="", help="Path to text file containing instruction/report")
     parser.add_argument("--selection-file", default="", help="Path to text file containing selected passage")
     parser.add_argument("--result-file", default="", help="Path to write text result (rewrite-selection / check-continuity)")
     parser.add_argument("--instruction", default="", help="Optional extra writing/polishing instruction")
@@ -1424,6 +1888,78 @@ def main() -> int:
         print(f"[Novel Studio · Batch] Completed {len(batch)} chapter(s) -> {novel_path}", flush=True)
         return 0
 
+    if args.mode == "fix-batch":
+        chapters = novel.get("chapters") or []
+        raw_inst = args.instruction
+        if args.instruction_file and Path(args.instruction_file).exists():
+            raw_inst = Path(args.instruction_file).read_text(encoding="utf-8").strip()
+        if not raw_inst.strip():
+            print("ERROR: No fix instruction/report provided for fix-batch.", file=sys.stderr)
+            return 1
+
+        target_nums: list[int] = []
+        seen: set[int] = set()
+        for part in (args.chapter_list or "").split(","):
+            part = part.strip()
+            if part.isdigit():
+                n = int(part)
+                if 1 <= n <= len(chapters) and n not in seen:
+                    seen.add(n)
+                    target_nums.append(n)
+        if not target_nums:
+            print("ERROR: No valid chapter numbers provided for fix-batch.", file=sys.stderr)
+            return 1
+
+        fixed_nums: list[int] = []
+        failed_notes: list[str] = []
+        total = len(target_nums)
+        print(f"[Novel Studio · Batch Fix] Starting batch fix for {total} chapter(s): {target_nums}...", flush=True)
+        for step, num in enumerate(target_nums, start=1):
+            idx = num - 1
+            ch = chapters[idx]
+            before = (ch.get("content") or "").strip()
+            if not before:
+                msg = f"ตอนที่ {num} ({ch.get('title', '')}): ข้ามเพราะยังไม่มีเนื้อหา"
+                print(f"[Novel Studio · Batch Fix] ({step}/{total}) ⚠️ {msg}", flush=True)
+                failed_notes.append(msg)
+                continue
+            print(f"[Novel Studio · Batch Fix] ({step}/{total}) กำลังแก้ไขตอนที่ {num}: {ch.get('title', '')}...", flush=True)
+            try:
+                polish_single_chapter(
+                    args.provider,
+                    host,
+                    model,
+                    novel,
+                    idx,
+                    skill_addon,
+                    "[FIX_ONLY] " + raw_inst,
+                    api_key,
+                )
+                after = (ch.get("content") or "").strip()
+                if after and after != before:
+                    save_novel(novel_path, novel)
+                    fixed_nums.append(num)
+                    print(f"[Novel Studio · Batch Fix] ({step}/{total}) ✅ แก้ไขตอนที่ {num} สำเร็จ ({len(after):,} ตัวอักษร)", flush=True)
+                else:
+                    msg = f"ตอนที่ {num} ({ch.get('title', '')}): AI ไม่สามารถปรับแก้ได้ (เนื้อหาไม่เปลี่ยนแปลง)"
+                    print(f"[Novel Studio · Batch Fix] ({step}/{total}) ⚠️ {msg}", flush=True)
+                    failed_notes.append(msg)
+            except Exception as exc:
+                msg = f"ตอนที่ {num} ({ch.get('title', '')}): เกิดข้อผิดพลาด ({exc})"
+                print(f"[Novel Studio · Batch Fix] ({step}/{total}) ❌ {msg}", flush=True)
+                failed_notes.append(msg)
+
+        print(
+            f"[Novel Studio · Batch Fix] สรุปผล: แก้ไขสำเร็จ {len(fixed_nums)}/{total} ตอน"
+            + (f" ({fixed_nums})" if fixed_nums else ""),
+            flush=True,
+        )
+        if failed_notes:
+            print("[Novel Studio · Batch Fix] ⚠️ รายการที่แก้ไม่สำเร็จ / ข้าม:", flush=True)
+            for note in failed_notes:
+                print(f"  - {note}", flush=True)
+        return 0
+
     if args.mode == "check-plot-holes":
         report = check_novel_plot_holes(args.provider, host, model, novel, api_key)
         if args.result_file:
@@ -1466,6 +2002,15 @@ def main() -> int:
         if args.result_file:
             Path(args.result_file).write_text(json.dumps(titles, ensure_ascii=False, indent=2), encoding="utf-8")
         return 0
+    elif args.mode == "illustrate-chapter":
+        svg = generate_chapter_illustration(args.provider, host, model, novel, ch_idx, api_key)
+        if args.result_file:
+            Path(args.result_file).write_text(svg, encoding="utf-8")
+        return 0
+    elif args.mode == "auto-relationships":
+        auto_generate_relationships(args.provider, host, model, novel, api_key)
+    elif args.mode == "auto-characters":
+        auto_extract_characters(args.provider, host, model, novel, api_key)
 
     save_novel(novel_path, novel)
     print(f"[Novel Studio] Saved updated novel -> {novel_path}", flush=True)

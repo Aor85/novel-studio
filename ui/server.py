@@ -672,6 +672,19 @@ class NovelStudioHandler(BaseHTTPRequestHandler):
             self.send_json({"ok": True, "name": raw_name, "path": str(dest), "chars": len(content)})
             return
 
+        # POST /api/novel/<id>/rename-character
+        m = re.match(r"^/api/novel/(\d+)/rename-character$", path)
+        if m:
+            body = self.read_json_body()
+            old_name = (body.get("old_name") or "").strip()
+            new_name = (body.get("new_name") or "").strip()
+            if not old_name or not new_name or old_name == new_name:
+                self.send_json({"ok": False, "error": "กรุณาระบุชื่อเดิมและชื่อใหม่ให้ต่างกัน"}, 400)
+                return
+            res = db.rename_character_across_novel(int(m.group(1)), old_name, new_name)
+            self.send_json({"ok": True, **res})
+            return
+
         # POST /api/novel/<id>/delete
         m = re.match(r"^/api/novel/(\d+)/delete$", path)
         if m:
@@ -771,7 +784,7 @@ class NovelStudioHandler(BaseHTTPRequestHandler):
                     sval = ",".join(body["skills"]) if isinstance(body["skills"], list) else str(body["skills"])
                     if sval.strip():
                         cmd += ["--skills", sval.strip()]
-                if body.get("instruction"):
+                if body.get("instruction") and cli_mode != "fix-batch":
                     cmd += ["--instruction", body["instruction"]]
 
                 threading.Thread(
@@ -791,6 +804,7 @@ class NovelStudioHandler(BaseHTTPRequestHandler):
         if path in (
             "/api/extend-outline",
             "/api/write-batch",
+            "/api/fix-batch",
             "/api/write-chapter",
             "/api/polish-chapter",
             "/api/continue-chapter",
@@ -798,6 +812,9 @@ class NovelStudioHandler(BaseHTTPRequestHandler):
             "/api/check-continuity",
             "/api/check-plot-holes",
             "/api/suggest-titles",
+            "/api/illustrate-chapter",
+            "/api/auto-relationships",
+            "/api/auto-characters",
         ):
             body = self.read_json_body()
             novel_id = int(body.get("novel_id") or 0)
@@ -829,6 +846,7 @@ class NovelStudioHandler(BaseHTTPRequestHandler):
                 mode_map = {
                     "/api/extend-outline": ("extend-outline", None, None),
                     "/api/write-batch": ("write-batch", "ก่อน Batch Write", None),
+                    "/api/fix-batch": ("fix-batch", "ก่อน Batch Fix พล็อต", None),
                     "/api/write-chapter": ("write-chapter", "ก่อน AI เขียนทั้งตอน", "ghost_preview"),
                     "/api/polish-chapter": ("polish-chapter", "ก่อน AI เกลาภาษา", "ghost_preview"),
                     "/api/continue-chapter": ("continue-chapter", "ก่อน AI เขียนต่อ", "ghost_preview"),
@@ -836,6 +854,9 @@ class NovelStudioHandler(BaseHTTPRequestHandler):
                     "/api/check-continuity": ("check-continuity", None, "continuity_report"),
                     "/api/check-plot-holes": ("check-plot-holes", None, "continuity_report"),
                     "/api/suggest-titles": ("suggest-titles", None, "title_suggestions"),
+                    "/api/illustrate-chapter": ("illustrate-chapter", None, "chapter_illustration"),
+                    "/api/auto-relationships": ("auto-relationships", None, None),
+                    "/api/auto-characters": ("auto-characters", None, None),
                 }
                 cli_mode, snap_label, result_type = mode_map[path]
 
@@ -857,6 +878,19 @@ class NovelStudioHandler(BaseHTTPRequestHandler):
                     ]
                 elif cli_mode == "write-batch":
                     cmd += ["--count", str(int(body.get("count") or 5)), "--length", body.get("length") or "medium"]
+                elif cli_mode == "fix-batch":
+                    raw_nums = body.get("chapter_numbers") or []
+                    nums = [str(int(x)) for x in raw_nums if str(x).strip().isdigit()]
+                    if not nums:
+                        self.send_json({"ok": False, "error": "กรุณาระบุเลขตอนที่ต้องการแก้ไขอย่างน้อย 1 ตอน"}, 400)
+                        return
+                    cmd += ["--chapter-list", ",".join(nums)]
+                    inst_text = (body.get("instruction") or "").strip()
+                    if inst_text:
+                        inst_file = Path(tempfile.gettempdir()) / f"novel_fix_inst_{int(time.time()*1000)}.txt"
+                        inst_file.write_text(inst_text, encoding="utf-8")
+                        cleanup_files.append(inst_file)
+                        cmd += ["--instruction-file", str(inst_file)]
                 else:
                     cmd += ["--chapter", str(ch_num), "--length", body.get("length") or "medium"]
 
@@ -878,6 +912,10 @@ class NovelStudioHandler(BaseHTTPRequestHandler):
                     result_file = WORK_DIR / f"titles_res_{int(time.time()*1000)}.json"
                     cleanup_files.append(result_file)
                     cmd += ["--result-file", str(result_file)]
+                elif cli_mode == "illustrate-chapter":
+                    result_file = WORK_DIR / f"illust_res_{int(time.time()*1000)}.svg"
+                    cleanup_files.append(result_file)
+                    cmd += ["--result-file", str(result_file)]
 
                 if model:
                     cmd += ["--model", model]
@@ -885,7 +923,7 @@ class NovelStudioHandler(BaseHTTPRequestHandler):
                     sval = ",".join(body["skills"]) if isinstance(body["skills"], list) else str(body["skills"])
                     if sval.strip():
                         cmd += ["--skills", sval.strip()]
-                if body.get("instruction"):
+                if body.get("instruction") and cli_mode != "fix-batch":
                     cmd += ["--instruction", body["instruction"]]
 
                 threading.Thread(
