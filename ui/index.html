@@ -6,7 +6,7 @@
     <title>Novel Studio — Local 0-Token Literary IDE</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Sarabun:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&family=Noto+Serif+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <style>
       :root {
         --bg: #0c0e13;
@@ -37,7 +37,7 @@
       * { box-sizing: border-box; margin: 0; padding: 0; }
       html, body { height: 100%; }
       body {
-        font-family: "IBM Plex Sans Thai", "Segoe UI", Tahoma, sans-serif;
+        font-family: "Noto Sans Thai", "Segoe UI", Tahoma, sans-serif;
         background: radial-gradient(ellipse 80% 45% at 50% -10%, rgba(229, 181, 103, 0.07), transparent 65%), var(--bg);
         color: var(--ink);
         line-height: 1.5;
@@ -122,12 +122,64 @@
         flex: 1;
         min-height: 0;
         display: grid;
-        grid-template-columns: 276px minmax(460px, 1fr) 406px;
+        grid-template-columns: 268px minmax(460px, 1fr) 416px;
+        transition: grid-template-columns 0.18s ease;
       }
+      .workspace.inspector-collapsed {
+        grid-template-columns: 268px minmax(460px, 1fr) 44px;
+      }
+      .workspace.inspector-collapsed .insp-body { display: none; }
       .workspace.focus-mode {
         grid-template-columns: 1fr;
       }
       .workspace.focus-mode > aside { display: none; }
+
+      /* Right Inspector: VS Code-style vertical icon rail */
+      .insp-shell { display: flex; flex-direction: row; height: 100%; min-height: 0; }
+      .insp-body { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
+      .insp-rail {
+        width: 44px; flex-shrink: 0; background: #0e1017; border-left: 1px solid var(--border);
+        display: flex; flex-direction: column; align-items: center; padding: 8px 0; gap: 6px;
+      }
+      .insp-rail button {
+        width: 34px; height: 34px; border-radius: 8px; border: 1px solid transparent;
+        background: transparent; color: var(--muted); cursor: pointer; font-size: 16px;
+        display: grid; place-items: center; transition: all 0.15s ease;
+      }
+      .insp-rail button:hover { background: var(--card); color: var(--ink); }
+      .insp-rail button.active { background: var(--gold-soft); color: var(--gold); border-color: rgba(229,181,103,0.35); }
+
+      /* AI Dropdown Menu */
+      .ai-menu-wrap { position: relative; }
+      .ai-menu {
+        position: absolute; top: calc(100% + 6px); left: 0; min-width: 220px; z-index: 50;
+        background: #161a24; border: 1px solid var(--border-strong); border-radius: 10px;
+        box-shadow: var(--shadow); padding: 6px; display: flex; flex-direction: column; gap: 2px;
+      }
+      .ai-menu button {
+        text-align: left; background: transparent; border: none; color: var(--ink-soft);
+        padding: 7px 10px; border-radius: 7px; font-size: 12.5px; cursor: pointer; font-family: inherit;
+        display: flex; justify-content: space-between; align-items: center;
+      }
+      .ai-menu button:hover { background: var(--gold-soft); color: var(--gold); }
+
+      /* Ghost Preview Box */
+      .ghost-box {
+        background: rgba(229, 181, 103, 0.05); border: 1px dashed rgba(229, 181, 103, 0.45);
+        border-radius: 10px; padding: 12px 14px; margin-top: 8px;
+      }
+      .ghost-text {
+        font-family: "Noto Serif Thai", "Sarabun", serif; font-size: 17.5px; line-height: 1.9;
+        color: rgba(243, 241, 236, 0.68); white-space: pre-wrap; max-height: 300px; overflow-y: auto;
+        margin: 8px 0 10px; padding: 8px 10px; background: rgba(0, 0, 0, 0.22); border-radius: 8px;
+      }
+
+      /* Calm centered 680px literary paper */
+      .paper-shell { max-width: 680px !important; margin: 0 auto; width: 100%; }
+      #prose-editor {
+        font-family: "Noto Serif Thai", "Sarabun", serif !important;
+        font-size: 18.5px !important; line-height: 1.9 !important;
+      }
       @media (max-width: 1180px) {
         body { overflow: auto; }
         .workspace { grid-template-columns: 1fr; height: auto; }
@@ -673,19 +725,40 @@
       <!-- CENTER PANE: FOCUS EDITOR + CO-WRITER -->
       <main class="pane center">
         <div class="cowriter-bar">
-          <button class="btn sm primary" onclick="aiWriteChapter()">🤖 เขียนทั้งตอน</button>
-          <button class="btn sm cyan" onclick="aiContinueChapter()">✍️ เขียนต่อ</button>
-          <button class="btn sm" onclick="openRewriteBar()">🎯 รีไรต์ที่คลุม</button>
-          <button class="btn sm purple" onclick="aiPolishChapter()">✨ เกลาภาษา</button>
-          <button class="btn sm" onclick="aiCheckContinuity()">🕵️ เช็กตอน</button>
-          <button class="btn sm" onclick="aiCheckPlotHoles()" title="ตรวจพล็อตหลุดข้ามตอนทั้งเรื่อง (ใช้สรุปตอน ยิง LLM แค่ครั้งเดียว)">🔎 พล็อตทั้งเรื่อง</button>
-          <button class="btn sm" onclick="copyForWebNovel()">📋 Copy ลงเว็บ</button>
+          <button class="btn sm gold" onclick="aiContinueChapter()" style="display:inline-flex;align-items:center;gap:5px;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            เขียนต่อ
+          </button>
+          <div class="ai-menu-wrap">
+            <button id="btn-ai-menu" class="btn sm" onclick="toggleAiMenu(event)" style="display:inline-flex;align-items:center;gap:5px;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>
+              AI ▾ <span style="opacity:.5;font-size:10px;">Ctrl+K</span>
+            </button>
+            <div id="ai-menu" class="ai-menu hidden">
+              <button onclick="closeAiMenu();aiWriteChapter()"><span>เขียนทั้งตอนใหม่</span><span style="opacity:.45;font-size:11px;">จาก Beat</span></button>
+              <button onclick="closeAiMenu();aiPolishChapter()"><span>เกลาภาษาทั้งตอน</span><span style="opacity:.45;font-size:11px;">ลบกลิ่น AI</span></button>
+              <button onclick="closeAiMenu();openRewriteBar()"><span>รีไรต์ท่อนที่เลือก</span><span style="opacity:.45;font-size:11px;">ลากคลุม</span></button>
+              <button onclick="closeAiMenu();aiCheckContinuity()"><span>เช็กความต่อเนื่องตอนนี้</span><span style="opacity:.45;font-size:11px;">1 ตอน</span></button>
+              <button onclick="closeAiMenu();aiCheckPlotHoles()"><span>ตรวจพล็อตหลุดทั้งเรื่อง</span><span style="opacity:.45;font-size:11px;">ทุกตอน</span></button>
+              <button onclick="closeAiMenu();aiSuggestTitles()"><span>คิด 5 ชื่อตอน</span><span style="opacity:.45;font-size:11px;">เลือกคลิก</span></button>
+              <button onclick="closeAiMenu();copyForWebNovel()"><span>Copy ลงเว็บนิยาย</span><span style="opacity:.45;font-size:11px;">ReadAWrite</span></button>
+            </div>
+          </div>
           <select id="ed-length" style="width:auto;padding:4px 8px;font-size:11.5px;">
             <option value="short">สั้น (~1,500)</option>
             <option value="medium" selected>กลาง (~3,000)</option>
             <option value="long">ยาว (~5,000)</option>
           </select>
-          <button class="btn sm ghost" style="margin-left:auto;" onclick="toggleMetaDrawer()">⚙️ ข้อมูลตอน/Beat</button>
+          <div style="margin-left:auto;display:flex;gap:6px;">
+            <button class="btn sm ghost" onclick="toggleMetaDrawer()" style="display:inline-flex;align-items:center;gap:4px;">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              Beat
+            </button>
+            <button id="btn-focus-mode" class="btn sm ghost" onclick="toggleFocusMode()" title="ซ่อนแถบซ้าย-ขวา (Ctrl+\)" style="display:inline-flex;align-items:center;gap:4px;">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+              โฟกัส
+            </button>
+          </div>
         </div>
 
         <!-- COLLAPSIBLE CHAPTER META DRAWER (keeps writing canvas clean!) -->
@@ -765,7 +838,19 @@
               <div id="title-suggest-list" class="chips"></div>
             </div>
 
-            <textarea id="prose-editor" placeholder="เริ่มจรดปากกาเขียนนิยายตอนนี้ได้เลย (ระบบ Auto-Save อัตโนมัติ) หรือกดปุ่ม 🤖 เขียนทั้งตอน ด้านบน..." oninput="onProseInput()"></textarea>
+            <textarea id="prose-editor" placeholder="เริ่มจรดปากกาเขียนนิยายตอนนี้ได้เลย (ระบบ Auto-Save อัตโนมัติ) หรือกด ✍️ เขียนต่อ ด้านบน..." oninput="onProseInput()" onmouseup="maybeShowSelectionRewrite()"></textarea>
+
+            <div id="ghost-preview-box" class="ghost-box hidden">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <strong id="ghost-title" style="font-size:12.5px;color:var(--gold);">✨ ข้อความร่างจาก AI (ยังไม่ทับต้นฉบับ)</strong>
+                <div style="display:flex;gap:6px;">
+                  <button class="btn sm gold" onclick="acceptGhostPreview()">✅ ยอมรับ</button>
+                  <button class="btn sm" onclick="retryGhostPreview()">🔄 ลองใหม่</button>
+                  <button class="btn sm ghost" onclick="rejectGhostPreview()">✖ ยกเลิก</button>
+                </div>
+              </div>
+              <div id="ghost-text" class="ghost-text"></div>
+            </div>
 
             <div style="background:rgba(229,181,103,0.05);border:1px solid rgba(229,181,103,0.22);border-radius:10px;padding:9px 12px;">
               <label style="margin-top:0;color:var(--gold);">📝 สรุปท้ายตอน (Recap ส่งต่อความต่อเนื่องให้ตอนถัดไป)</label>
@@ -783,15 +868,10 @@
         </div>
       </main>
 
-      <!-- RIGHT PANE: 4-TAB INSPECTOR -->
+      <!-- RIGHT PANE: COLLAPSIBLE INSPECTOR + VERTICAL ICON RAIL -->
       <aside class="pane">
-        <div class="insp-tabs">
-          <button id="itab-reader" class="insp-tab active" onclick="switchInspector('reader')">📖 อ่าน</button>
-          <button id="itab-bible" class="insp-tab" onclick="switchInspector('bible')">📚 Bible</button>
-          <button id="itab-world" class="insp-tab" onclick="switchInspector('world')">🗺️ โลก/ผัง</button>
-          <button id="itab-versions" class="insp-tab" onclick="switchInspector('versions')">🕒 เวอร์ชั่น</button>
-          <button id="itab-export" class="insp-tab" onclick="switchInspector('export')">⚡ Export</button>
-        </div>
+        <div class="insp-shell">
+          <div class="insp-body">
 
         <!-- TAB 1: LIVE READER -->
         <div id="ipane-reader" class="pane-scroll">
@@ -969,6 +1049,24 @@
 
           <strong style="display:block;margin-top:14px;font-size:13px;">📁 ไฟล์ที่ Export แล้ว</strong>
           <div id="outputs-list"></div>
+          </div>
+          <nav class="insp-rail" aria-label="Inspector Tabs">
+            <button id="itab-reader" class="active" onclick="switchInspector('reader')" title="โหมดอ่าน (Reader)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+            </button>
+            <button id="itab-bible" onclick="switchInspector('bible')" title="Story Bible & ตัวละคร">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+            </button>
+            <button id="itab-world" onclick="switchInspector('world')" title="โลก, ไฟล์อ้างอิง, ความสัมพันธ์, เส้นเวลา">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+            </button>
+            <button id="itab-versions" onclick="switchInspector('versions')" title="ประวัติเวอร์ชั่น">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </button>
+            <button id="itab-export" onclick="switchInspector('export')" title="Log & Export">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            </button>
+          </nav>
         </div>
       </aside>
     </div>
@@ -1195,13 +1293,86 @@
         }
       });
 
+      let activeInspectorTab = "reader";
       function switchInspector(name) {
+        const ws = document.querySelector(".workspace");
+        if (name === activeInspectorTab && !ws.classList.contains("inspector-collapsed")) {
+          ws.classList.add("inspector-collapsed");
+          return;
+        }
+        ws.classList.remove("inspector-collapsed");
+        activeInspectorTab = name;
         for (const t of ["reader", "bible", "world", "versions", "export"]) {
           document.getElementById(`itab-${t}`).classList.toggle("active", t === name);
           document.getElementById(`ipane-${t}`).classList.toggle("hidden", t !== name);
         }
         if (name === "versions") loadVersions();
         if (name === "world") { renderLorebook(); renderRefFiles(); renderRelationships(); renderTimeline(); }
+      }
+
+      function toggleAiMenu(ev) {
+        if (ev) ev.stopPropagation();
+        document.getElementById("ai-menu").classList.toggle("hidden");
+      }
+      function closeAiMenu() { document.getElementById("ai-menu")?.classList.add("hidden"); }
+      document.addEventListener("click", (e) => {
+        if (!e.target.closest(".ai-menu-wrap")) closeAiMenu();
+      });
+
+      function toggleFocusMode(forceState) {
+        const ws = document.querySelector(".workspace");
+        const on = typeof forceState === "boolean" ? ws.classList.toggle("focus-mode", forceState) : ws.classList.toggle("focus-mode");
+        try { localStorage.setItem("novel_studio_focus_mode", on ? "1" : "0"); } catch (e) {}
+        const btn = document.getElementById("btn-focus-mode");
+        if (btn) btn.lastChild.textContent = on ? " ออกจากโฟกัส" : " โฟกัส";
+      }
+      if (localStorage.getItem("novel_studio_focus_mode") === "1") toggleFocusMode(true);
+
+      function maybeShowSelectionRewrite() {
+        const ed = document.getElementById("prose-editor");
+        if (!ed) return;
+        const len = ed.selectionEnd - ed.selectionStart;
+        if (len >= 8) openRewriteBar();
+      }
+
+      document.addEventListener("keydown", (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+          e.preventDefault();
+          toggleAiMenu();
+        } else if ((e.ctrlKey || e.metaKey) && e.key === "\\") {
+          e.preventDefault();
+          toggleFocusMode();
+        }
+      });
+
+      let lastGhostEndpoint = null;
+      let pendingGhost = null;
+      function showGhostPreview(payload) {
+        pendingGhost = payload;
+        const box = document.getElementById("ghost-preview-box");
+        const txt = document.getElementById("ghost-text");
+        const title = document.getElementById("ghost-title");
+        title.textContent = `✨ ข้อความร่างจาก AI (${payload.mode || ""}) — ยังไม่ทับต้นฉบับ`;
+        txt.textContent = payload.content || "";
+        box.classList.remove("hidden");
+        box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+      async function acceptGhostPreview() {
+        if (!pendingGhost) return;
+        document.getElementById("prose-editor").value = pendingGhost.content || "";
+        if (pendingGhost.summary) document.getElementById("ch-summary").value = pendingGhost.summary;
+        onProseInput();
+        await saveChapterNow("ก่อนรับข้อความจาก AI");
+        rejectGhostPreview();
+        toast("นำข้อความจาก AI ลงต้นฉบับแล้ว (เก็บ Snapshot เดิมไว้ให้แล้ว)");
+      }
+      function rejectGhostPreview() {
+        pendingGhost = null;
+        document.getElementById("ghost-preview-box").classList.add("hidden");
+      }
+      function retryGhostPreview() {
+        rejectGhostPreview();
+        if (lastGhostEndpoint) startChapterAI(lastGhostEndpoint);
       }
 
       // === LOCAL LLM ===
@@ -1888,6 +2059,10 @@
       // === CO-WRITER & AI ACTIONS ===
       async function startChapterAI(endpoint, extra = {}) {
         if (!novelMeta || !activeChapter) { alert("กรุณาเลือกตอนก่อนครับ"); return; }
+        if (["/api/write-chapter", "/api/polish-chapter", "/api/continue-chapter"].includes(endpoint)) {
+          lastGhostEndpoint = endpoint;
+          rejectGhostPreview();
+        }
         await saveChapterNow();
         const llm = getActiveLLM();
         const res = await fetch(endpoint, {
@@ -2158,7 +2333,12 @@
           }
 
           if (job.status === "done") {
-            if (job.result_type === "rewrite_selection" && job.result_text) {
+            if (job.result_type === "ghost_preview" && job.result_text) {
+              try {
+                showGhostPreview(JSON.parse(job.result_text));
+                toast("AI เขียนร่างเสร็จแล้ว — กด ยอมรับ / ลองใหม่ / ยกเลิก ได้เลย!");
+              } catch (e) {}
+            } else if (job.result_type === "rewrite_selection" && job.result_text) {
               document.getElementById("rw-result-text").value = job.result_text;
               document.getElementById("rw-result-box").classList.remove("hidden");
               document.getElementById("rewrite-bar").classList.remove("hidden");

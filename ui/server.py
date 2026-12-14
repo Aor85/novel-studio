@@ -329,7 +329,7 @@ def run_writer_job(
     tracker = {"pct": 6, "total": 1, "batch_total": 0, "batch_done": 0}
 
     def _sync_work_json(cur_id: int | None) -> int | None:
-        if not work_json or not work_json.exists() or result_file:
+        if not work_json or not work_json.exists() or result_file or result_type == "ghost_preview":
             return cur_id
         try:
             updated = json.loads(work_json.read_text(encoding="utf-8"))
@@ -387,6 +387,21 @@ def run_writer_job(
         result_text = None
         if rc == 0 and result_file and result_file.exists():
             result_text = result_file.read_text(encoding="utf-8")
+        elif rc == 0 and result_type == "ghost_preview" and work_json and work_json.exists():
+            try:
+                updated = json.loads(work_json.read_text(encoding="utf-8"))
+                chs = updated.get("chapters") or []
+                target_ch = next((c for c in chs if chapter_id and c.get("id") == chapter_id), None)
+                if not target_ch and chs:
+                    target_ch = chs[0]
+                if target_ch:
+                    result_text = json.dumps({
+                        "mode": mode,
+                        "content": target_ch.get("content") or "",
+                        "summary": target_ch.get("summary") or "",
+                    }, ensure_ascii=False)
+            except Exception:
+                pass
         else:
             synced_novel_id = _sync_work_json(synced_novel_id)
 
@@ -814,9 +829,9 @@ class NovelStudioHandler(BaseHTTPRequestHandler):
                 mode_map = {
                     "/api/extend-outline": ("extend-outline", None, None),
                     "/api/write-batch": ("write-batch", "ก่อน Batch Write", None),
-                    "/api/write-chapter": ("write-chapter", "ก่อน AI เขียนทั้งตอน", None),
-                    "/api/polish-chapter": ("polish-chapter", "ก่อน AI เกลาภาษา", None),
-                    "/api/continue-chapter": ("continue-chapter", "ก่อน AI เขียนต่อ", None),
+                    "/api/write-chapter": ("write-chapter", "ก่อน AI เขียนทั้งตอน", "ghost_preview"),
+                    "/api/polish-chapter": ("polish-chapter", "ก่อน AI เกลาภาษา", "ghost_preview"),
+                    "/api/continue-chapter": ("continue-chapter", "ก่อน AI เขียนต่อ", "ghost_preview"),
                     "/api/rewrite-selection": ("rewrite-selection", None, "rewrite_selection"),
                     "/api/check-continuity": ("check-continuity", None, "continuity_report"),
                     "/api/check-plot-holes": ("check-plot-holes", None, "continuity_report"),
